@@ -364,6 +364,10 @@ details.lesson p { margin: 5px 0 0; color: #3b3760; font-weight: 600; font-size:
 .bdn { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
 #lessonView .guide { position: sticky; top: 6px; z-index: 5; }
 
+.bdm { margin: 6px 0 0; font-size: 13.5px; line-height: 1.5; background: #fff7d6; border: 2px solid var(--ink); border-radius: 10px; padding: 6px 10px; }
+.tip { position: fixed; z-index: 120; background: var(--card); border: var(--stk); border-radius: 12px; box-shadow: var(--shadow); padding: 8px 11px; font-size: 13.5px; line-height: 1.45; animation: fadeUp .15s; }
+.tip code { background: var(--ed); color: var(--sun); }
+@media (max-width: 700px) { #lessonView .guide { position: static; } }
 /* modal */
 .modal { position: fixed; inset: 0; background: rgba(31, 27, 61, .45); display: flex; align-items: center; justify-content: center; z-index: 150; padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); }
 .modal .box { width: min(440px, 100%); max-height: 100%; overflow: auto; padding: 18px; text-align: center; display: flex; flex-direction: column; gap: 9px; align-items: center; background: #eafff6; }
@@ -2150,6 +2154,28 @@ function explainAt(src, i) {
   const sig = (j, d) => { j += d; while (toks[j] && toks[j].type === 'ws') j += d; return toks[j]; };
   return explainTok(toks[i], sig(i, -1), sig(i, 1), names);
 }
+
+function lineMeaning(line) {
+  const L = line.trim().replace(/;$/, '');
+  let m;
+  if (!L || L === '}' || L === '{') return null;
+  if ((m = L.match(/^(let|const|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(.+)$/))) return `${m[2]} деген жаңы кутуча (өзгөрмө) түзүлүп, ичине ${m[3]} салынат.${m[1] === 'const' ? ' const болгондуктан кийин алмаштырууга болбойт.' : ''}`;
+  if ((m = L.match(/^(let|const|var)\s+([A-Za-z_$][\w$]*)$/))) return `${m[2]} деген кутуча түзүлөт, бирок ичине эч нерсе салынбайт (undefined).`;
+  if ((m = L.match(/^([A-Za-z_$][\w$.]*)\s*=\s*\1\s*([-+*/%])\s*(.+)$/))) return `${m[1]} = ${m[1]} ${m[2]} ${m[3]}: оң жак адегенде эсептелет. ${m[1]}'дин АЗЫРКЫ маанисин алып, ага ${m[3]} ${({ '+': 'кошот', '-': 'кемитет', '*': 'көбөйтөт', '/': 'бөлөт', '%': 'бөлүп калдыгын алат' })[m[2]]}. Жыйынтык кайра ${m[1]}'ге салынат, эски маани өчөт. Мисалы ${m[1]} 10 болсо, ${m[2] === '+' ? '10 + ' + m[3] : '10 ' + m[2] + ' ' + m[3]} эсептелип, ${m[1]} ошол жыйынтыкка алмашат.`;
+  if ((m = L.match(/^([A-Za-z_$][\w$.]*)\s*([-+*/])=\s*(.+)$/))) return `${m[1]} ${m[2]}= ${m[3]} — бул ${m[1]} = ${m[1]} ${m[2]} ${m[3]} дегендин кыскасы.`;
+  if ((m = L.match(/^([A-Za-z_$][\w$.]*)(\+\+|--)$/))) return `${m[1]}'дин мааниси бирге ${m[2] === '++' ? 'көбөйөт' : 'азаят'}.`;
+  if ((m = L.match(/^([A-Za-z_$][\w$.\[\]'"]*)\s*=\s*(.+)$/)) && !/[=!<>]$/.test(m[1])) return `${m[1]}'ге жаңы маани салынат: ${m[2]}. Мурунку маани өчүп, ордуна ушул жазылат.`;
+  if ((m = L.match(/^console\.log\((.*)\)$/))) return `Кашаадагы ${m[1] || 'нерсенин'} маанисин Консолго жазып чыгарат. Өзгөрмө жазылса, анын аты эмес, ичиндеги мааниси чыгат.`;
+  if (/^if\s*\(/.test(L)) return 'Кашаадагы шартты текшерет. Чын болсо гана {} ичиндеги саптар иштейт.';
+  if (/^\}?\s*else if/.test(L)) return 'Мурунку шарт жалган болсо, бул шартты текшерет.';
+  if (/^\}?\s*else/.test(L)) return 'Жогорудагы шарт жалган болсо, ушул бөлүк иштейт.';
+  if (/^for\s*\(/.test(L)) return 'Цикл башталат: {} ичиндеги саптар бир нече жолу кайталанат.';
+  if (/^while\s*\(/.test(L)) return 'Шарт чын болгончо {} ичиндеги саптарды кайталайт.';
+  if ((m = L.match(/^function\s+([A-Za-z_$][\w$]*)/))) return `${m[1]} деген функция түзүлөт. Ичиндеги саптар азыр иштебейт, ${m[1]}() деп чакырганда гана иштейт.`;
+  if ((m = L.match(/^return\s+(.+)$/))) return `${m[1]} маанисин функцияны чакырган жерге кайтарат.`;
+  if ((m = L.match(/^([A-Za-z_$][\w$]*)\((.*)\)$/))) return `${m[1]} функциясын чакырат (иштетет)${m[2] ? ', ага ' + m[2] + ' берилет' : ''}.`;
+  return null;
+}
 function breakdownHtml(src) {
   const toks = tokenize(src), names = declaredNames(toks), seen = new Set();
   const lines = [[]]; toks.forEach((k, i) => { if (k.type === 'ws' && k.t.includes('\n')) { lines.push([]); } else lines[lines.length - 1].push(i); });
@@ -2167,7 +2193,8 @@ function breakdownHtml(src) {
       items.push(`<li><code>${esc(k.t.length > 30 ? k.t.slice(0, 30) + '…' : k.t)}</code><span>${esc(ex)}</span></li>`);
     });
     if (!srcLines[li] || !srcLines[li].trim()) return;
-    h += `<div class="bdl"><pre class="code one">${hl(srcLines[li])}</pre>${items.length ? `<ul>${items.join('')}</ul>` : '<p class="bdn">Бул саптагы белгилер жогоруда түшүндүрүлдү.</p>'}</div>`;
+    const mean = lineMeaning(srcLines[li]);
+    h += `<div class="bdl"><pre class="code one">${hl(srcLines[li])}</pre>${mean ? `<p class="bdm"><b>Бул сап эмне кылат:</b> ${esc(mean)}</p>` : ''}${items.length ? `<ul>${items.join('')}</ul>` : (mean ? '' : '<p class="bdn">Бул саптагы белгилер жогоруда түшүндүрүлдү.</p>')}</div>`;
   });
   return h + '</div>';
 }
@@ -2255,6 +2282,7 @@ function openLesson(i) {
     if (!text) return;
     v.querySelectorAll('.tk.on').forEach(x => x.classList.remove('on')); tk.classList.add('on');
     sayTo('c', text, 'idle', tk.textContent); sfx.tick();
+    showTip(tk, text);
     const g = document.querySelector('#lessonView .guide'); if (g && g.getBoundingClientRect().bottom < 0) g.classList.add('float');
   };
   const solved = new Set();
@@ -2288,6 +2316,21 @@ function openLesson(i) {
   $('crumb').textContent = `JavaScript нөлдөн · ${i + 1}-сабак`;
 }
 function csay(t, m) { sayTo('c', t, m); }
+let tipEl = null;
+function hideTip() { tipEl?.remove(); tipEl = null; }
+function showTip(tk, text) {
+  hideTip();
+  tipEl = document.createElement('div'); tipEl.className = 'tip';
+  tipEl.innerHTML = `<code>${esc(tk.textContent)}</code> ${esc(text)}`;
+  document.body.appendChild(tipEl);
+  const r = tk.getBoundingClientRect(), w = Math.min(340, innerWidth - 24);
+  tipEl.style.width = w + 'px';
+  tipEl.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + 'px';
+  const below = r.bottom + 8 + tipEl.offsetHeight < innerHeight;
+  tipEl.style.top = (below ? r.bottom + 8 : Math.max(8, r.top - tipEl.offsetHeight - 8)) + 'px';
+}
+addEventListener('scroll', hideTip, { passive: true });
+addEventListener('pointerdown', e => { if (tipEl && !e.target.closest('.tk')) hideTip(); });
 const SBX_SRC = `self.onmessage = e => {
   const out = [];
   ${'__FMT__'}
