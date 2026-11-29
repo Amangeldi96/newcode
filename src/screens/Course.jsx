@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import COURSE from '../data/course.json';
 import { useProgress, useBot, Guide, CodeBlock, Shadow } from '../components/ui.jsx';
 import { breakdown } from '../lib/code.js';

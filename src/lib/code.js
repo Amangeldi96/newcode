@@ -158,14 +158,6 @@ function explainTok(tok, prev, next, names) {
   }
   return null;
 }
-function codeTokensHtml(src) {
-  const toks = tokenize(src);
-  return toks.map((k, i) => {
-    if (k.type === 'ws') return esc(k.t);
-    const cls = k.type === 'str' ? 't-s' : k.type === 'num' ? 't-n' : k.type === 'kw' ? 't-k' : k.type === 'cm' ? 't-c' : k.type === 'id' ? (toks.slice(i + 1).find(x => x.type !== 'ws')?.t === '(' ? 't-f' : 't-i') : 't-p';
-    return `<span class="tk ${cls}" data-i="${i}">${esc(k.t)}</span>`;
-  }).join('');
-}
 function explainAt(src, i) {
   const toks = tokenize(src), names = declaredNames(toks);
   const sig = (j, d) => { j += d; while (toks[j] && toks[j].type === 'ws') j += d; return toks[j]; };
