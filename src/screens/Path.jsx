@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { TRACKS, TASKS, TASK_NAMES, nodesOf, buildSession, runJs, checkWrite, norm, checkType, REF_SEC } from '../data/path.js';
+import { TRACKS, TASKS, TASK_NAMES, nodesOf, buildSession, runJs, checkWrite, norm, checkType, REF_SEC, REF_CATRU } from '../data/path.js';
 import { useProgress, BotFace, Shadow } from '../components/ui.jsx';
 import CodeArea from '../components/CodeArea.jsx';
 import { useLang, L, tr } from '../lib/i18n.js';
@@ -91,7 +91,7 @@ function Write({ st, ans, setAns, locked, lang }) {
 function Card({ st, lang }) {
   const e = st.e, S = REF_SEC[e.sec];
   return <div className="st-card">
-    <div className="rcard" style={{ '--rc': S.c }}><span className="rc-sec">{S.ic} {L(S, lang)}{e.cat && e.cat !== e.name ? ' · ' + e.cat : ''}</span><b className="rc-name">{e.name}</b><p>{e.d}</p></div>
+    <div className="rcard" style={{ '--rc': S.c }}><span className="rc-sec">{S.ic} {L(S, lang)}{e.cat && e.cat !== e.name ? ' · ' + (lang === 'ru' ? REF_CATRU[e.cat] || e.cat : e.cat) : ''}</span><b className="rc-name">{e.name}</b><p>{e.d}</p></div>
     <div className="lbl-sm">{tr('example')}</div>
     <Code src={e.ex} kind={e.sec === 'html' ? 'html' : 'js'} />
     {e.sec === 'html' && !/^<(html|head|title|base|link|meta|style|script|noscript|template|slot|body)/.test(e.ex) && <><div className="lbl-sm">{tt(lang, 'result')}</div><Shadow className="wpv pprev" html={e.ex} css="" /></>}

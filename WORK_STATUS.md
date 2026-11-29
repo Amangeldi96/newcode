@@ -14,4 +14,4 @@
 6. Орусчага толук которуу: окуу жолу → сабактар → машыгуу/практикум → оюндар → маалымдама.
 
 ## Кийинки кадам
-6-пункт: окуу жолу ✅, JS сабактары 74/74 ✅, HTML/CSS 32/32 ✅, кодго басканда Биттин түшүндүрмөсү (code.js, webcode.js → src/lib/codeRu.js) ✅, автотолуктоо (complete.js) ✅. Робот оюну (Robot.jsx, grid.js) ✅. CssGame, Puzzle, Practice, Drill экрандары ✅. Маалымдама: HTML+CSS касиеттер ✅ (src/data/refRu.js). Кийинки: refKy SEL/FN/AT/JSK/JSO/JSG/API/M → refRu (addRefRu), анан gens.js, bankJs/bankWeb, learn.js.
+6-пункт: окуу жолу ✅, JS сабактары 74/74 ✅, HTML/CSS 32/32 ✅, кодго басканда Биттин түшүндүрмөсү (code.js, webcode.js → src/lib/codeRu.js) ✅, автотолуктоо (complete.js) ✅. Робот оюну (Robot.jsx, grid.js) ✅. CssGame, Puzzle, Practice, Drill экрандары ✅. Маалымдама 1391/1391 ✅ (src/data/refRu.js). Кийинки: gens.js (JSD, WDT, PT, CGT), bankJs/bankWeb, learn.js (код тизүү).
