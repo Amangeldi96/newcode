@@ -82,6 +82,13 @@ export default function Welcome() {
     : [[t('w_oldNick'), t('w_isYou'), t('w_yearConfirm')][step], [t('w_oldNickSub'), t('w_isYouSub'), t('w_yearConfirmSub')][step]];
   return (
     <div className="welcome">
+      <aside className="whero" aria-hidden="true">
+        <div className="wh-brand"><img src="./logo-512.png" alt="" width="56" height="56" /><b>IT Code</b></div>
+        <h2>{t('wh_title')}</h2>
+        <p>{t('wh_sub')}</p>
+        <ul className="wh-list">{['wh_1', 'wh_2', 'wh_3', 'wh_4'].map(k => <li key={k}>{t(k)}</li>)}</ul>
+        <div className="wh-bot"><BotFace mood="happy" size={150} /><div className="wh-code"><span className="t-f">console</span>.<span className="t-f">log</span>(<span className="t-s">"Салам!"</span>);</div></div>
+      </aside>
       <div className="sticker wcard">
         {mode && <div className="wprog">{Array.from({ length: steps }, (_, i) => <i key={i} className={i <= step ? 'on' : ''} />)}</div>}
         <div className="whead"><BotFace mood={mode === null || (mode === 'new' && step === 6) ? 'happy' : 'think'} size={74} /><div><h1>{head[0]}</h1>{head[1] && <p>{head[1]}</p>}</div></div>

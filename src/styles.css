@@ -1071,3 +1071,81 @@ button:focus:not(:focus-visible) { outline: none; }
 /* html highlighter uses .av for attribute values — don't let the avatar style hit code */
 .v2 pre .av, pre .av, .code .av { display: inline; width: auto; height: auto; border: 0; box-shadow: none; background: none; border-radius: 0; font-size: inherit; line-height: inherit; cursor: inherit; place-items: initial; }
 pre .tg { color: #ff8fb8; } pre .at { color: var(--t-num); } pre .av { color: var(--t-str) !important; } pre .cm { color: #77739f; }
+
+/* =====================================================================
+   COMPUTER VERSION (@media) — wide screens get their own layout
+   ===================================================================== */
+.whero { display: none; }
+@media (min-width: 900px) {
+  /* registration: never squeeze into the sidebar column */
+  .app.v2.solo { display: block; padding: 0; min-height: 100dvh; background: linear-gradient(135deg, #f2fbff 0%, #ffffff 45%, #f7f2ff 100%); }
+  .app.v2.solo .screen { padding: 0; max-width: none; }
+  .welcome { min-height: 100dvh; display: grid; grid-template-columns: minmax(360px, 1fr) minmax(460px, 560px); align-items: center; gap: clamp(28px, 5vw, 80px); padding: 40px clamp(28px, 6vw, 100px); max-width: 1400px; margin: 0 auto; }
+  .whero { display: flex; flex-direction: column; gap: 16px; }
+  .wh-brand { display: flex; align-items: center; gap: 12px; } .wh-brand b { font: 900 30px var(--font-body); color: var(--ink); }
+  .whero h2 { margin: 6px 0 0; font: 900 clamp(34px, 3.6vw, 54px)/1.08 var(--font-body); letter-spacing: -.02em; }
+  .whero p { margin: 0; font-size: 19px; color: var(--muted); max-width: 520px; line-height: 1.5; }
+  .wh-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+  .wh-list li { font: 800 17px var(--font-body); padding: 12px 16px; border: 2px solid var(--line); border-radius: 14px; background: #fff; box-shadow: 0 3px 0 var(--line); max-width: 480px; }
+  .wh-bot { display: flex; align-items: flex-end; gap: 16px; margin-top: 8px; } .wh-bot .bot { animation: bob2 3s ease-in-out infinite; }
+  .wh-code { background: var(--ed); color: var(--t-txt); font: 600 16px var(--font-code); padding: 12px 16px; border-radius: 14px; margin-bottom: 24px; }
+  .wcard { width: 100%; padding: 34px 36px; border-radius: 24px; box-shadow: 0 20px 60px rgba(60, 50, 120, .12); }
+  .whead h1 { font-size: 30px; }
+}
+
+@media (min-width: 1024px) {
+  body { font-size: 15.5px; }
+  .v2 .screen { padding-top: 22px; padding-bottom: 40px; }
+  /* stat bar: full width of the content column, roomier */
+  .statbar { max-width: none; height: 66px; padding: 0 6px; }
+  .sb-stat { font-size: 19px; padding: 8px 14px; } .sb-course { padding: 6px 12px; font-size: 24px; }
+  .backrow { padding-bottom: 10px; } .backrow b { font-size: 18px; }
+  /* sidebar */
+  .v2 .sidenav { padding: 22px 16px; gap: 8px; } .sidenav .nav-it { padding: 12px 16px; } .sidenav .nav-l { font-size: 15px; letter-spacing: .05em; }
+  /* learning path */
+  .v2.narrowc .screen { max-width: 720px; }
+  .pbanner { top: 70px; padding: 18px 22px; } .pb-t h2 { font-size: 24px; } .pb-t small { font-size: 14px; }
+  .pnode { width: 84px; height: 76px; box-shadow: 0 9px 0 var(--ud); } .pnode svg { transform: scale(1.12); }
+  .pslot { width: 120px; height: 108px; } .pring { width: 120px; height: 120px; top: -12px; }
+  .pnodes { gap: 38px; } .ppop { width: 340px; } .ppop b { font-size: 20px; }
+  /* practice hub */
+  .pg-h { font-size: 32px; } .hub-top { grid-template-columns: repeat(3, 1fr); }
+  .tiles2 { grid-template-columns: repeat(3, 1fr); gap: 18px; } .tile2 .tile-art { height: 160px; } .tile2 h3 { font-size: 18px; } .tile2 p { font-size: 14px; }
+  /* lessons */
+  .lessons2 { max-width: 1100px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: stretch; }
+  .lessons2 .pg-h, .lessons2 .pg-sub { grid-column: 1 / -1; }
+  .coursecard { flex-direction: column; align-items: flex-start; padding: 22px; gap: 16px; } .cc-ic { width: 80px; height: 80px; font-size: 42px; } .cc-b b { font-size: 21px; } .cc-go { display: none; }
+  /* reference */
+  .refpage { max-width: 1200px; } .reflist { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .refchips { flex-wrap: wrap; overflow: visible; }
+  /* rating */
+  .rating { max-width: 900px; margin: 0 auto; } .board li { padding: 14px 20px; } .board .nm b { font-size: 18px; } .board .xp { font-size: 22px; }
+  /* profile: two columns */
+  .prof { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  .prof > :first-child { grid-column: 1 / -1; }
+  .profhead { padding: 26px; gap: 28px; } .rankbig { font-size: 28px; }
+  .badges { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  /* lesson session (immersive) */
+  .sess { max-width: 860px; } .sess-title { font-size: 34px; } .sess-body { gap: 18px; }
+  .mopts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .mopt { font-size: 17px; padding: 18px; }
+  .chip { font-size: 18px; padding: 12px 18px; } .mt { font-size: 17px; padding: 18px 12px; min-height: 64px; }
+  .pcode { font-size: 16px; } .explain { font-size: 16px; } .rc-name { font-size: 40px; }
+  .foot-in { max-width: 860px; } .sess-foot { padding: 20px 24px; } .fbtext b { font-size: 26px; }
+  .endscr { max-width: 640px; } .es b { font-size: 30px; }
+  /* drills / lessons content */
+  .lview { max-width: 1100px; margin: 0 auto; } .lview.narrow { max-width: 860px; }
+  .dq h2 { font-size: 28px; } .opts.big .opt { font-size: 18px; padding: 14px 20px; }
+  /* robot game: taller board */
+  .scene.g3d { height: clamp(460px, 70vh, 760px); }
+  .rgame { grid-template-columns: minmax(0, 1.7fr) minmax(340px, 1fr); gap: 18px; }
+  /* toasts bigger on desktop */
+  .toast { padding: 14px 18px; } .toast b { font-size: 16px; }
+}
+
+@media (min-width: 1440px) {
+  .app.v2:not(.wide):not(.immersive) { grid-template-columns: 270px minmax(0, 1fr) 400px; }
+  .app.v2.wide:not(.immersive) { grid-template-columns: 270px minmax(0, 1fr); }
+  .v2 .maincol { padding: 0 32px; }
+  .tiles2 { grid-template-columns: repeat(3, 1fr); } .tile2 .tile-art { height: 190px; }
+  .reflist { grid-template-columns: repeat(3, 1fr); }
+}
