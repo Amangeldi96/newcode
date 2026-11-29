@@ -7,7 +7,9 @@ service cloud.firestore {
     // (No sign-in needed for `get`, so the Face ID server does not create extra anonymous users.)
     match /accounts/{ak} {
       allow get: if true;
-      allow list: if false;
+      // the daily cleanup may only see / delete accounts nobody opened for 30 days (expireAt in the past)
+      allow list: if resource.data.expireAt < request.time;
+      allow delete: if resource.data.expireAt < request.time;
       allow create: if request.auth != null
         && request.resource.data.uids == [request.auth.uid]
         && request.resource.data.name is string && request.resource.data.name.size() <= 24;
@@ -25,6 +27,7 @@ service cloud.firestore {
     // Public leaderboard rows (name, avatar, xp …): readable by all, writable by the account's devices.
     match /users/{ak} {
       allow read: if true;
+      allow delete: if resource.data.expireAt < request.time;
       allow write: if request.auth != null
         && request.auth.uid in get(/databases/$(database)/documents/accounts/$(ak)).data.uids
         && request.resource.data.xp is int && request.resource.data.xp >= 0 && request.resource.data.xp <= 500000;
