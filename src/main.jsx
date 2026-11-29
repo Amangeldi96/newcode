@@ -1,4 +1,6 @@
 import { createRoot } from 'react-dom/client';
+import { expireLocal } from './lib/wipe.js';
+expireLocal(30);
 import App from './App.jsx';
 import './styles.css';
 import './lib/install.js';

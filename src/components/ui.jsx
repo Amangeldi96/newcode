@@ -3,7 +3,8 @@ import { store } from '../lib/store.js';
 import { tokenize, explainAt, esc } from '../lib/code.js';
 import { webTokens, webExplain } from '../lib/webcode.js';
 import { dayKey, addDays, calcXp, rankOf, streakOf, applyFreeze, badgeState, BADGES, GOAL_XP, XP_STAR, XP_LESSON, XP_REVIEW, XP_DAILY, BOX_DAYS } from '../lib/game.js';
-import { startCloud, pushPublic, pushProgress, pullProgress, signOutLocal } from '../lib/cloud.js';
+import { startCloud, pushPublic, pushProgress, pullProgress, signOutLocal, touchAccount } from '../lib/cloud.js';
+import { wipeLocal } from '../lib/wipe.js';
 import { tr, L, useLang } from '../lib/i18n.js';
 
 /* ---------- progress + gamification (saved in the browser, backed up to Firebase) ---------- */
@@ -63,7 +64,7 @@ export function ProgressProvider({ children }) {
   }, [p, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   // restore from the cloud on start (merge: nothing is ever lost)
   const pullAndMerge = useCallback(async () => { const r = await pullProgress(); if (r) setP(o => mergeAll(o, r)); }, []);
-  useEffect(() => { startCloud().then(uid => uid && pullAndMerge()); }, [pullAndMerge]);
+  useEffect(() => { startCloud().then(async uid => { if (!uid) return; const st = await touchAccount(); if (st === 'gone') { wipeLocal(); location.reload(); return; } pullAndMerge(); }); }, [pullAndMerge]);
   const adopt = useCallback(data => setP(o => { const blank = { stars: Object.fromEntries(KINDS.map(k => [k, {}])), done: { js: {}, web: {} }, bonus: 0, g: { ...G0 }, profile: null }; const m = mergeAll(blank, data); return { ...m, profile: data?.profile || o.profile }; }), []);
   const logout = useCallback(() => { signOutLocal(); setP({ stars: Object.fromEntries(KINDS.map(k => [k, {}])), done: { js: {}, web: {} }, bonus: 0, g: { ...G0 }, profile: null }); }, []);
   const value = { ...p, adopt, logout, give, markDone, addBonus, setProfile, addReview, reviewed, claimDaily, reset, pullAndMerge, xp, rank, streak, today, goalXp, toasts, celeb, closeCeleb: () => setCeleb(null) };

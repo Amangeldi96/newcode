@@ -25,7 +25,10 @@ export const nickOk = n => /^[a-zа-яөүңё0-9_.-]{3,16}$/i.test(String(n || 
 async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 export const accKey = nick => sha('itcode:' + normNick(nick));
 const yearHash = (nick, year) => sha('itcode:' + normNick(nick) + ':' + String(year).trim());
-export const myAccount = () => store.get('acct', null);   // { ak, nick }
+export const myAccount = () => store.get('acct', null);
+/* accounts disappear after 30 days without a visit: every visit pushes `expireAt` forward (Firestore TTL deletes expired docs) */
+export const KEEP_DAYS = 30;
+const expireAt = () => F.S.Timestamp.fromMillis(Date.now() + KEEP_DAYS * 864e5);   // { ak, nick }
 export const setAccount = a => store.set('acct', a);
 
 async function load() {
@@ -57,7 +60,7 @@ export async function createAccount({ nick, year, name, avatar }) {
   const uid = await need(), ak = await accKey(nick), ref = accDoc(ak);
   await F.S.runTransaction(F.db, async tx => {
     const s = await tx.get(ref); if (s.exists()) throw Object.assign(new Error('taken'), { code: 'taken' });
-    tx.set(ref, { name, avatar, yh: await yearHash(nick, year), uids: [uid], xp: 0, rank: 0, streak: 0, stars: 0, lessons: 0, path: '', data: '', created: F.S.serverTimestamp(), updatedAt: F.S.serverTimestamp() });
+    tx.set(ref, { expireAt: expireAt(), name, avatar, yh: await yearHash(nick, year), uids: [uid], xp: 0, rank: 0, streak: 0, stars: 0, lessons: 0, path: '', data: '', created: F.S.serverTimestamp(), updatedAt: F.S.serverTimestamp() });
   });
   setAccount({ ak, nick: nick.trim() });
   return ak;
@@ -99,6 +102,17 @@ export async function joinByKey(ak) {
   setAccount({ ak, nick: null });
   return { name: d.name, avatar: d.avatar, data: d.data ? JSON.parse(d.data) : null };
 }
+/* on every app start: is the account still there? yes → extend its life by 30 days; deleted → 'gone' */
+export async function touchAccount() {
+  const acc = myAccount(); if (!acc) return 'none';
+  try {
+    await need(); const s = await F.S.getDoc(accDoc(acc.ak));
+    if (!s.exists()) return 'gone';
+    await F.S.updateDoc(accDoc(acc.ak), { expireAt: expireAt(), lastSeen: F.S.serverTimestamp() });
+    F.S.updateDoc(F.S.doc(F.db, 'users', acc.ak), { expireAt: expireAt() }).catch(() => {});
+    return 'ok';
+  } catch { return 'offline'; }
+}
 export function signOutLocal() { store.set('acct', null); }
 
 /* ---- sync ---- */
@@ -107,14 +121,14 @@ const debounce = (k, ms, fn) => { clearTimeout(timers[k]); timers[k] = setTimeou
 export function pushPublic(row) {
   debounce('pub', 2500, async () => {
     const acc = myAccount(); if (!acc) return;
-    try { await need(); await F.S.setDoc(F.S.doc(F.db, 'users', acc.ak), { ...row, updatedAt: F.S.serverTimestamp() }, { merge: true }); await F.S.updateDoc(accDoc(acc.ak), { name: row.name, avatar: row.avatar, xp: row.xp, rank: row.rank, streak: row.streak, stars: row.stars, lessons: row.lessons, path: row.path || '', updatedAt: F.S.serverTimestamp() }); setStatus({ state: 'ok', error: null }); }
+    try { await need(); await F.S.setDoc(F.S.doc(F.db, 'users', acc.ak), { ...row, expireAt: expireAt(), updatedAt: F.S.serverTimestamp() }, { merge: true }); await F.S.updateDoc(accDoc(acc.ak), { expireAt: expireAt(), name: row.name, avatar: row.avatar, xp: row.xp, rank: row.rank, streak: row.streak, stars: row.stars, lessons: row.lessons, path: row.path || '', updatedAt: F.S.serverTimestamp() }); setStatus({ state: 'ok', error: null }); }
     catch (e) { setStatus({ state: 'off', error: e.code || e.message }); }
   });
 }
 export function pushProgress(data) {
   debounce('prog', 4000, async () => {
     const acc = myAccount(); if (!acc) return;
-    try { await need(); await F.S.updateDoc(accDoc(acc.ak), { data: JSON.stringify(data), updatedAt: F.S.serverTimestamp() }); } catch (e) { setStatus({ state: 'off', error: e.code || e.message }); }
+    try { await need(); await F.S.updateDoc(accDoc(acc.ak), { data: JSON.stringify(data), expireAt: expireAt(), updatedAt: F.S.serverTimestamp() }); } catch (e) { setStatus({ state: 'off', error: e.code || e.message }); }
   });
 }
 export async function pullProgress() {
