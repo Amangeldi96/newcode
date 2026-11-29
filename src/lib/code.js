@@ -7,7 +7,8 @@ function hl(src) {
   return out + esc(src.slice(last));
 }
 function hlHtml(src) {
-  return esc(src).replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="cm">$1</span>').replace(/(&lt;\/?)([a-z0-9]+)/g, '$1<span class="tg">$2</span>').replace(/ ([a-z-]+)=("[^"]*")/g, ' <span class="at">$1</span>=<span class="av">$2</span>');
+  // attributes first: the tag pass below adds ' class="tg"' which the attribute pass must not touch
+  return esc(src).replace(/ ([a-z-]+)=("[^"]*")/g, ' <span class="at">$1</span>=<span class="av">$2</span>').replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="cm">$1</span>').replace(/(&lt;\/?)([a-z0-9]+)/g, '$1<span class="tg">$2</span>');
 }
 const TYPES = [
   { label: 'өзгөрмө', c: '#3db8ff', test: s => /^(const|let|Let) /.test(s) },

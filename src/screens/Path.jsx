@@ -40,7 +40,7 @@ function Demo({ st, lang }) {
 function Fill({ st, ans, setAns, locked }) {
   return <div className="st-fill">
     <pre className="code pcode fillcode">{st.before}<span className={'blank' + (ans ? ' on' : '')}>{ans || '     '}</span>{st.after}</pre>
-    <div className="chips">{st.opts.map(o => <button key={o} disabled={locked} className={'chip' + (ans === o ? ' sel' : '')} onClick={() => { setAns(ans === o ? null : o); sfx.tick(); }}>{o}</button>)}</div>
+    <div className="chips">{st.opts.map((o, k) => <button key={o} disabled={locked} className={'chip' + (ans === o ? ' sel' : '')} onClick={() => { setAns(ans === o ? null : o); sfx.tick(); }}><i className="kn">{k + 1}</i>{o}</button>)}</div>
   </div>;
 }
 function Build({ st, ans, setAns, locked, lang }) {
@@ -144,6 +144,28 @@ function Session({ track, ni, task, unitReview }) {
     sfx.win(); confetti(); if (nodeDone) setTimeout(confetti, 500);
     setEnd({ acc, secs, nodeDone, xp: (counts ? 10 : 0) + (acc === 100 && counts ? 5 : 0) + (!counts && unitReview == null ? 5 : 0) + ub });
   };
+  // keyboard (computer): Enter = check / continue, 1–9 = pick an option, Esc = leave
+  const keys = useRef(null);
+  keys.current = { st, fb, ans, end, check, next, setAns, canCheck: !end && (st.t === 'demo' || st.t === 'card' || (st.t === 'match' ? ans === 'ok' : st.t === 'build' || st.t === 'order' ? ans && ans.length > 0 : !!(ans && String(ans).trim()))) };
+  useEffect(() => {
+    const onKey = e => {
+      const K = keys.current; if (!K || K.end) return;
+      const tag = (e.target.tagName || '').toLowerCase(), inText = tag === 'textarea' || (tag === 'input' && e.target.type !== 'button');
+      if (e.key === 'Escape' && !inText) { if (confirm(tt(lang, 'quit'))) go(`path/${track}`); return; }
+      if (e.key === 'Enter' && (!inText || tag === 'input' || e.ctrlKey || e.metaKey)) {
+        if (e.target.closest && e.target.closest('.acpop')) return;
+        e.preventDefault(); if (K.fb) K.next(); else if (K.canCheck) K.check(); return;
+      }
+      if (!inText && !K.fb && /^[1-9]$/.test(e.key)) {
+        const i = +e.key - 1, st0 = K.st;
+        if ((st0.t === 'mcq' || st0.t === 'fill') && st0.opts[i] != null) { K.setAns(st0.opts[i]); sfx.tick(); }
+        else if (st0.t === 'build') { const used = new Set((K.ans || []).map(x => x.i)), x = st0.bank.filter(b => !used.has(b.i))[i]; if (x) { K.setAns([...(K.ans || []), x]); sfx.place(); } }
+        else if (st0.t === 'order') { const used = new Set((K.ans || []).map(x => x.i)), x = st0.lines.filter(l => !used.has(l.i))[i]; if (x) { K.setAns([...(K.ans || []), x]); sfx.place(); } }
+      }
+      if (!inText && !K.fb && e.key === 'Backspace' && (K.st.t === 'build' || K.st.t === 'order') && K.ans && K.ans.length) { e.preventDefault(); K.setAns(K.ans.slice(0, -1)); sfx.back(); }
+    };
+    addEventListener('keydown', onKey); return () => removeEventListener('keydown', onKey);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (end) return <EndScreen end={end} node={node} track={track} ni={ni} task={task} counts={counts} lang={lang} nodes={nodes} />;
   const canCheck = st.t === 'demo' || st.t === 'card' || (st.t === 'match' ? ans === 'ok' : st.t === 'build' || st.t === 'order' ? ans && ans.length > 0 : !!(ans && String(ans).trim()));
   const title = st.t === 'mcq' ? L(st.q, lang) : tt(lang, st.t);
@@ -170,6 +192,7 @@ function Session({ track, ni, task, unitReview }) {
         <div className="foot-in">
           {fb && <div className="fbtext"><b>{fb.ok ? '✔ ' : '✖ '}{fb.msg}</b>{!fb.ok && fb.ans && <><small>{tt(lang, 'correct')}</small><pre className="fbans">{fb.ans}</pre></>}{fb.extra && <small>{fb.extra}</small>}{!fb.ok && fb.why && <small className="why">💡 {fb.why}</small>}</div>}
           {!fb && st.t === 'write' && <button className="btn" onClick={() => { setFb({ ok: false, msg: tt(lang, 'skip'), ans: answerText(), why: st.item.explain }); setCombo(0); setTries(x => x + 1); if (!retried.current.has(k)) { retried.current.add(k); setQueue(q => [...q, { ...st }]); } }}>{tt(lang, 'skip')}</button>}
+          <span className="kbdhint">{st.t === 'mcq' || st.t === 'fill' ? <><kbd>1</kbd>–<kbd>{Math.min(9, st.opts.length)}</kbd> {lang === 'ru' ? 'выбор' : 'тандоо'} · </> : st.t === 'build' || st.t === 'order' ? <><kbd>1</kbd>… <kbd>⌫</kbd> · </> : null}<kbd>Enter</kbd> {fb ? tt(lang, 'cont').toLowerCase() : tt(lang, 'check').toLowerCase()}</span>
           {fb ? <button className={'btn big ' + (fb.ok ? 'mint' : 'coral')} onClick={next} autoFocus>{tt(lang, 'cont')}</button>
             : <button className={'btn big ' + (canCheck ? 'mint' : 'off')} disabled={!canCheck} onClick={check}>{st.t === 'demo' || st.t === 'card' ? tt(lang, 'got') : tt(lang, 'check')}</button>}
         </div>

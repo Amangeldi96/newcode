@@ -5,6 +5,7 @@ import { IHome, IGym, ILessons, IShield, IFlame, IGem, IStar, ICheck } from './c
 import { getTrack, setTrack, onTrack } from './lib/track.js';
 import SidePanel from './components/SidePanel.jsx';
 import FacePrompt from './components/FacePrompt.jsx';
+import { useInstall, install, standalone } from './lib/install.js';
 import Lessons from './screens/Lessons.jsx';
 const Reference = lazy(() => import('./screens/Reference.jsx'));
 import { sfx, confetti } from './lib/sound.js';
@@ -69,6 +70,11 @@ export function StatBar() {
 function NavItems({ route, t, p }) {
   return TABS.map(tb => { const on = tb.match(route), Ic = tb.ic; return <button key={tb.id} className={'nav-it' + (on ? ' on' : '')} onClick={() => go(tb.to)} aria-label={t(tb.k)}><span className="nav-ic">{Ic ? <Ic size={30} /> : <span className="nav-av">{p.profile.avatar}</span>}</span><span className="nav-l">{t(tb.k)}</span></button>; });
 }
+function InstallBtn({ t }) {
+  const can = useInstall();
+  if (!can || standalone()) return null;
+  return <button className="installbtn" onClick={install}><span>💻</span><span><b>{t('inst_title')}</b><small>{t('inst_sub')}</small></span></button>;
+}
 function Shell() {
   const [route, setRoute] = useState(() => parse(location.hash));
   const p = useProgress(), [lang, t] = useLang();
@@ -105,7 +111,7 @@ function Shell() {
   return (
     <div className={'app v2' + (immersive ? ' immersive' : '') + (wide ? ' wide' : ' narrowc') + (game ? ' game' : '') + (menuOpen ? ' menu-open' : '')}>
       {game && <button className={'gamearrow' + (menuOpen ? ' up' : '')} onPointerDown={e => { e.preventDefault(); setMenuOpen(m => !m); }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setMenuOpen(m => !m); } }} aria-label={t('nav_learn')} aria-expanded={menuOpen}><svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}
-      {!immersive && <aside className="sidenav"><button className="brand" onClick={() => go('')}><img src="./logo-512.png" width="42" height="42" alt="" /><b>IT Code</b></button><NavItems route={route} t={t} p={p} /></aside>}
+      {!immersive && <aside className="sidenav"><button className="brand" onClick={() => go('')}><img src="./logo-512.png" width="42" height="42" alt="" /><b>IT Code</b></button><NavItems route={route} t={t} p={p} /><div className="sn-fill" /><InstallBtn t={t} /></aside>}
       <div className="maincol">
         {!immersive && <header className="topbar2" ref={hdr}><StatBar />{!isTabRoot && parent !== null && <div className="backrow"><button className="backbtn" onClick={() => go(parent)} aria-label={t('back')}>←</button><b>{crumb}</b></div>}</header>}
         <main className="screen" key={route.join('/')}>

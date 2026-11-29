@@ -1059,3 +1059,15 @@ button:focus:not(:focus-visible) { outline: none; }
 .fp-t { margin: 0; font-weight: 700; color: var(--muted); line-height: 1.5; }
 .pklist { display: flex; flex-direction: column; gap: 4px; width: 100%; } .pkrow { display: flex; justify-content: space-between; gap: 10px; align-items: center; font-weight: 700; }
 .wcard { min-width: 0; max-width: 100%; } .btn.wide { max-width: 100%; white-space: normal; line-height: 1.2; } .btn.facebtn svg { flex: none; }
+/* desktop: keyboard hints */
+.kbdhint { display: none; color: var(--muted); font-weight: 800; font-size: 13px; }
+.kbdhint kbd, .v2 kbd { font: 800 12px var(--font-body); border: 2px solid var(--line); border-bottom-width: 3px; border-radius: 7px; padding: 1px 6px; background: #fff; color: var(--ink); }
+.chip .kn { display: none; font-style: normal; font: 900 11px var(--font-body); color: #afafaf; border: 1.5px solid var(--line); border-radius: 6px; padding: 0 5px; margin-right: 8px; vertical-align: 2px; }
+@media (hover: hover) and (min-width: 900px) { .kbdhint { display: inline; } .chip .kn { display: inline-block; } }
+.profinfo .xpbar { flex: none; }
+.sn-fill { flex: 1; }
+.installbtn { display: flex; gap: 10px; align-items: center; text-align: left; border: 2px solid var(--line); border-radius: 14px; background: #f2fbff; padding: 10px 12px; cursor: pointer; color: var(--ink); box-shadow: 0 3px 0 var(--line); font: inherit; }
+.installbtn span:first-child { font-size: 24px; } .installbtn b { display: block; font: 900 13px var(--font-body); } .installbtn small { display: block; font-size: 11px; color: var(--muted); font-weight: 700; }
+/* html highlighter uses .av for attribute values — don't let the avatar style hit code */
+.v2 pre .av, pre .av, .code .av { display: inline; width: auto; height: auto; border: 0; box-shadow: none; background: none; border-radius: 0; font-size: inherit; line-height: inherit; cursor: inherit; place-items: initial; }
+pre .tg { color: #ff8fb8; } pre .at { color: var(--t-num); } pre .av { color: var(--t-str) !important; } pre .cm { color: #77739f; }
