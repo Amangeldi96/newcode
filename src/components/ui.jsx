@@ -2,15 +2,68 @@ import { createContext, useContext, useEffect, useRef, useState, useCallback, fo
 import { store } from '../lib/store.js';
 import { tokenize, explainAt, esc } from '../lib/code.js';
 import { webTokens, webExplain } from '../lib/webcode.js';
+import { dayKey, addDays, calcXp, rankOf, streakOf, applyFreeze, badgeState, BADGES, GOAL_XP, XP_STAR, XP_LESSON, XP_REVIEW, XP_DAILY, BOX_DAYS } from '../lib/game.js';
+import { startCloud, pushPublic, pushProgress, pullProgress } from '../lib/cloud.js';
+import { tr, L, useLang } from '../lib/i18n.js';
 
-/* ---------- progress (stars + finished lessons), saved in the browser ---------- */
+/* ---------- progress + gamification (saved in the browser, backed up to Firebase) ---------- */
 const KINDS = ['learn', 'grid', 'jsd', 'wd', 'prac', 'cssg'];
 const ProgressCtx = createContext(null);
+const G0 = { days: {}, freezes: 0, badges: {}, dailyDone: {}, review: [], reviewsDone: 0 };
+function loadAll() {
+  return { stars: Object.fromEntries(KINDS.map(k => [k, store.get('stars:' + k, {})])), done: { js: store.get('done:js', {}), web: store.get('done:web', {}) }, bonus: store.get('bonus', 0), g: { ...G0, ...store.get('game', {}) }, profile: store.get('profile', null) };
+}
+function saveAll(p) { KINDS.forEach(k => store.set('stars:' + k, p.stars[k])); store.set('done:js', p.done.js); store.set('done:web', p.done.web); store.set('bonus', p.bonus); store.set('game', p.g); store.set('profile', p.profile); }
+const maxMap = (a = {}, b = {}) => { const o = { ...a }; for (const k in b) o[k] = typeof b[k] === 'number' && typeof o[k] === 'number' ? Math.max(o[k], b[k]) : o[k] ?? b[k]; return o; };
+function mergeAll(a, b) {
+  if (!b) return a;
+  const rv = [...a.g.review]; (b.g?.review || []).forEach(r => { if (!rv.some(x => x.kind === r.kind && x.i === r.i)) rv.push(r); });
+  return { stars: Object.fromEntries(KINDS.map(k => [k, maxMap(a.stars[k], b.stars?.[k])])), done: { js: { ...b.done?.js, ...a.done.js }, web: { ...b.done?.web, ...a.done.web } }, bonus: Math.max(a.bonus, b.bonus || 0),
+    g: { ...a.g, days: maxMap(a.g.days, b.g?.days), badges: { ...b.g?.badges, ...a.g.badges }, dailyDone: { ...b.g?.dailyDone, ...a.g.dailyDone }, review: rv, reviewsDone: Math.max(a.g.reviewsDone, b.g?.reviewsDone || 0), freezes: Math.max(a.g.freezes, b.g?.freezes || 0) },
+    profile: a.profile || b.profile || null };
+}
+const addDayXp = (g, n) => { if (n <= 0) return g; const k = dayKey(), cur = g.days[k] === 'f' ? 0 : g.days[k] || 0, days = { ...g.days, [k]: cur + n }; let freezes = g.freezes; if (!cur) { const st = streakOf(days); if (st > 0 && st % 7 === 0) freezes = Math.min(2, freezes + 1); } return { ...g, days, freezes }; };
 export function ProgressProvider({ children }) {
-  const [p, setP] = useState(() => ({ stars: Object.fromEntries(KINDS.map(k => [k, store.get('stars:' + k, {})])), done: { js: store.get('done:js', {}), web: store.get('done:web', {}) } }));
-  const give = useCallback((kind, i, n) => setP(o => { const cur = o.stars[kind][i] || 0; if (n <= cur) return o; const s = { ...o.stars[kind], [i]: n }; store.set('stars:' + kind, s); return { ...o, stars: { ...o.stars, [kind]: s } }; }), []);
-  const markDone = useCallback((c, i) => setP(o => { if (o.done[c][i]) return o; const d = { ...o.done[c], [i]: 1 }; store.set('done:' + c, d); return { ...o, done: { ...o.done, [c]: d } }; }), []);
-  return <ProgressCtx.Provider value={{ ...p, give, markDone }}>{children}</ProgressCtx.Provider>;
+  const [p, setP] = useState(() => { const s = loadAll(); return { ...s, g: applyFreeze(s.g) }; });
+  const [toasts, setToasts] = useState([]);
+  const toast = useCallback(t => { const id = Math.random(); setToasts(x => [...x, { ...t, id }]); setTimeout(() => setToasts(x => x.filter(y => y.id !== id)), 4200); }, []);
+  const give = useCallback((kind, i, n) => setP(o => { const cur = o.stars[kind][i] || 0; if (n <= cur) return o; return { ...o, stars: { ...o.stars, [kind]: { ...o.stars[kind], [i]: n } }, g: addDayXp(o.g, (n - cur) * XP_STAR) }; }), []);
+  const markDone = useCallback((c, i) => setP(o => { if (o.done[c][i]) return o; return { ...o, done: { ...o.done, [c]: { ...o.done[c], [i]: 1 } }, g: addDayXp(o.g, XP_LESSON) }; }), []);
+  const addBonus = useCallback((n, fg = g => g) => setP(o => ({ ...o, bonus: o.bonus + n, g: fg(addDayXp(o.g, n)) })), []);
+  const setProfile = useCallback(pr => setP(o => ({ ...o, profile: pr && { ...o.profile, ...pr } })), []);
+  const addReview = useCallback((kind, i) => setP(o => o.g.review.some(r => r.kind === kind && r.i === i) ? o : { ...o, g: { ...o.g, review: [...o.g.review, { kind, i, box: 0, due: addDays(dayKey(), 1) }] } }), []);
+  const reviewed = useCallback((kind, i, ok) => setP(o => {
+    const rv = o.g.review.map(r => r.kind === kind && r.i === i ? (ok ? { ...r, box: r.box + 1, due: addDays(dayKey(), BOX_DAYS[Math.min(r.box + 1, BOX_DAYS.length - 1)]) } : { ...r, box: 0, due: addDays(dayKey(), 1) }) : r).filter(r => r.box < BOX_DAYS.length);
+    const g = { ...o.g, review: rv, reviewsDone: o.g.reviewsDone + (ok ? 1 : 0) };
+    return ok ? { ...o, bonus: o.bonus + XP_REVIEW, g: addDayXp(g, XP_REVIEW) } : { ...o, g };
+  }), []);
+  const claimDaily = useCallback(() => setP(o => { const k = dayKey(); if (o.g.dailyDone[k]) return o; return { ...o, bonus: o.bonus + XP_DAILY, g: addDayXp({ ...o.g, dailyDone: { ...o.g.dailyDone, [k]: 1 } }, XP_DAILY) }; }), []);
+  const reset = useCallback(() => setP(o => ({ stars: Object.fromEntries(KINDS.map(k => [k, {}])), done: { js: {}, web: {} }, bonus: 0, g: { ...G0 }, profile: o.profile })), []);
+  const xp = calcXp(p), rank = rankOf(xp), streak = streakOf(p.g.days), goalXp = GOAL_XP[p.profile?.goal || 10] || 60;
+  const todayV = p.g.days[dayKey()], today = todayV === 'f' ? 0 : todayV || 0;
+  const [lang] = useLang();
+  // persist + cloud + badge / rank / goal notifications
+  const prev = useRef(null);
+  useEffect(() => {
+    saveAll(p);
+    const st = badgeState(p, p.g, xp, goalXp), earned = BADGES.filter(b => !p.g.badges[b.id] && b.t(st));
+    if (earned.length) { setP(o => ({ ...o, g: { ...o.g, badges: { ...o.g.badges, ...Object.fromEntries(earned.map(b => [b.id, dayKey()])) } } })); if (prev.current) earned.forEach(b => toast({ ic: b.ic, title: tr('newBadge'), text: L(b) })); }
+    if (prev.current) {
+      if (rank.i > prev.current.rank) toast({ ic: rank.ic, title: tr('newRank'), text: L(rank) });
+      if (prev.current.today < goalXp && today >= goalXp) toast({ ic: '🔥', title: tr('goalDone'), text: `${today} / ${goalXp} XP` });
+      if (xp > prev.current.xp) toast({ ic: '✨', title: tr('xpGot', { n: xp - prev.current.xp }), text: '', small: true });
+    }
+    prev.current = { rank: rank.i, today, xp };
+    if (p.profile) {
+      pushProgress({ stars: p.stars, done: p.done, bonus: p.bonus, g: p.g, profile: p.profile });
+      pushPublic({ name: p.profile.name, avatar: p.profile.avatar, why: p.profile.why || '', level: p.profile.level || '', lang, xp, rank: rank.i, streak, stars: Object.values(p.stars).reduce((a, o) => a + sumStars(o), 0), lessons: Object.keys(p.done.js).length + Object.keys(p.done.web).length });
+    }
+  }, [p, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  // restore from the cloud on start (merge: nothing is ever lost)
+  const pullAndMerge = useCallback(async () => { const r = await pullProgress(); if (r) setP(o => mergeAll(o, r)); }, []);
+  useEffect(() => { startCloud().then(uid => uid && pullAndMerge()); }, [pullAndMerge]);
+  const value = { ...p, give, markDone, addBonus, setProfile, addReview, reviewed, claimDaily, reset, pullAndMerge, xp, rank, streak, today, goalXp, toasts };
+  return <ProgressCtx.Provider value={value}>{children}</ProgressCtx.Provider>;
 }
 export const useProgress = () => useContext(ProgressCtx);
 export const sumStars = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -120,7 +173,7 @@ export function LevelGrid({ stars, label, onOpen, total = 250, per = 25 }) {
 }
 export function MapHead({ title, sub, stars, onGo, children }) {
   const top = firstOpen(stars);
-  return <div className="sticker gm-hero"><div><h2>{title}</h2><p>{sub}</p><div className="hstats"><span className="pill"><span className="s">★</span>{sumStars(stars)} / 750</span><span className="pill">✓ {Object.keys(stars).length} / 250</span></div></div><div className="row2">{children}<button className="btn mint" onClick={() => onGo(top)}>Улантуу: {top + 1} →</button></div></div>;
+  return <div className="sticker gm-hero"><div><h2>{title}</h2><p>{sub}</p><div className="hstats"><span className="pill"><span className="s">★</span>{sumStars(stars)} / 750</span><span className="pill">✓ {Object.keys(stars).length} / 250</span></div></div><div className="row2">{children}<button className="btn mint" onClick={() => onGo(top)}>{tr('continue')}: {top + 1} →</button></div></div>;
 }
 
 /* ---------- result modal ---------- */
@@ -134,7 +187,7 @@ export function ResultModal({ data, onClose }) {
         <div className="bigstars">{[0, 1, 2].map(k => <span key={k} className={k < data.stars ? 'on' : ''}>★</span>)}</div>
         <h3>{data.title}</h3><p>{data.text}</p>
         {data.learned && <div className="learned">{data.learned.map(t => <span key={t}>{t}</span>)}</div>}
-        <div className="row"><button className="btn" onClick={() => { onClose(); data.onMap(); }}>Карта</button><button className="btn" onClick={() => { onClose(); data.onReplay(); }}>↻ Кайра</button><button ref={btn} className="btn grape" onClick={() => { onClose(); data.onNext(); }}>{data.nextLabel || 'Кийинки →'}</button></div>
+        <div className="row"><button className="btn" onClick={() => { onClose(); data.onMap(); }}>{tr('map')}</button><button className="btn" onClick={() => { onClose(); data.onReplay(); }}>↻ {tr('again')}</button><button ref={btn} className="btn grape" onClick={() => { onClose(); data.onNext(); }}>{data.nextLabel || tr('nextArrow')}</button></div>
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ import { pracDoc, ctxFor } from '../lib/practice.js';
 import { store } from '../lib/store.js';
 import { sfx, confetti } from '../lib/sound.js';
 import { go } from '../App.jsx';
+import { explainError, errTitle } from '../lib/errors.js';
 
 const LBL = ['консоль', 'өзгөрмө', 'DOM', 'DOM', 'окуялар', 'циклдер', 'функциялар', 'функциялар', 'аралаш', 'аралаш'];
 function Task({ i }) {
@@ -13,7 +14,7 @@ function Task({ i }) {
   const [code, setCode] = useState(() => store.get('pcode:' + i, T.starter));
   const [con, setCon] = useState(null), [res, setRes] = useState(null), [modal, setModal] = useState(null);
   const [bot, say] = useBot('Оң жакта кодуңду жаз. «Иштет» кодду иштетет, «Текшер» тапшырманын аткарылганын текшерет.');
-  const frame = useRef(null), fails = useRef(0), sol = useRef(false);
+  const frame = useRef(null), fails = useRef(0), sol = useRef(false), hints = useRef(0);
   const run = c => new Promise(ok => { const f = frame.current; f.onload = () => setTimeout(() => ok(f), 60); f.srcdoc = pracDoc(T.html, c); });
   const show = f => { const w = f.contentWindow, lines = [...(w.__logs || []), ...(w.__errs || []).map(t => ({ k: 'e', t }))]; setCon(lines); return w.__errs || []; };
   useEffect(() => { run(''); }, []);
@@ -39,8 +40,8 @@ function Task({ i }) {
       <div className="pcol">
         <div className="editor"><div className="ed-head"><span><b>script.js</b> · өзүң жаз</span></div>
           <CodeArea lang="js" className="codearea" value={code} aria-label="Код" onChange={v => { setCode(v); store.set('pcode:' + i, v); }} /></div>
-        <div className="actions"><button className="btn mint run" onClick={onRun}>▶ Иштет</button><button className="btn grape" onClick={onCheck}>✓ Текшер</button><button className="btn sun" onClick={() => say('Кеңеш: ' + T.hint, 'think')}>Кеңеш</button><button className="btn" onClick={() => { sol.current = true; say('Бир чечим. Аны көчүрбөй, өзүң терип жаз (1 жылдыз берилет):', 'idle', T.sol); }}>Чечим</button></div>
-        <div className="sticker panel"><h4>Консоль <small>console.log</small></h4><div className="console">{!con ? <div className="empty">Азырынча бош.</div> : !con.length ? <div className="empty">(Консолго эч нерсе чыккан жок)</div> : con.map((l, j) => <div key={j} className={l.k}>{l.t}</div>)}</div></div>
+        <div className="actions"><button className="btn mint run" onClick={onRun}>▶ Иштет</button><button className="btn grape" onClick={onCheck}>✓ Текшер</button><button className="btn sun" onClick={() => { hints.current++; const solLines = T.sol.split('\n'), half = solLines.slice(0, Math.max(1, Math.ceil(solLines.length / 2))).join('\n'); if (hints.current === 1) say('Кеңеш 1/3: ' + T.hint + ' Дагы бассаң, чечимдин башын көрсөтөм.', 'think'); else if (hints.current === 2) say('Кеңеш 2/3: чечим ушундан башталат. Калганын өзүң улант! (Жылдыз азайбайт.)', 'think', half + '\n…'); else { sol.current = true; say('Кеңеш 3/3: толук чечим (1 жылдыз берилет). Аны көчүрбөй, өзүң терип жаз:', 'idle', T.sol); } }}>Кеңеш{hints.current ? ` ${Math.min(3, hints.current)}/3` : ''}</button><button className="btn" onClick={() => { sol.current = true; say('Бир чечим. Аны көчүрбөй, өзүң терип жаз (1 жылдыз берилет):', 'idle', T.sol); }}>Чечим</button></div>
+        <div className="sticker panel"><h4>Консоль <small>console.log</small></h4><div className="console">{!con ? <div className="empty">Азырынча бош.</div> : !con.length ? <div className="empty">(Консолго эч нерсе чыккан жок)</div> : con.map((l, j) => <div key={j} className={l.k}>{l.t}{l.k === 'e' && <div className="errhelp"><b>🤖 {errTitle()}</b> {explainError(l.t, code)}</div>}</div>)}</div></div>
         {res && <div className="sticker pbox"><div className="lang">Текшерүү</div><ul className="checks">{res.list.map((x, j) => <li key={j} className={x.ok ? 'ok' : 'no'}>{x.ok ? '✓' : '✗'} {x.msg}</li>)}{res.errs > 0 && <li className="no">✗ Кодуңда ката бар (Консолду кара)</li>}</ul></div>}
       </div>
       <ResultModal data={modal} onClose={() => setModal(null)} />

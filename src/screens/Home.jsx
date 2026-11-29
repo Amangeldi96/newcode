@@ -1,4 +1,6 @@
-import { BotFace, useProgress, sumStars } from '../components/ui.jsx';
+import { useProgress, sumStars, firstOpen } from '../components/ui.jsx';
+import { useLang, L } from '../lib/i18n.js';
+import { makePlan, dailyTask, dayKey } from '../lib/game.js';
 import { hl } from '../lib/code.js';
 import { go } from '../App.jsx';
 import COURSE from '../data/course.json';
@@ -16,33 +18,51 @@ const ART = {
   puzzle: code("for (let i = 0; i < 3; i++) {\n  total += i;\n}\nconsole.log(total);"),
   robot: <RobotArt />,
 };
+const PLAN_IC = { js: '📘', web: '🌐', jsd: '🎯', wd: '🎯', prac: '🧑‍💻', cssg: '🎨', grid: '🤖', learn: '🧩' };
+const PLAN_T = { js: 't_js', web: 't_web', jsd: 't_jsd', wd: 't_wd', prac: 't_prac', cssg: 't_css', grid: 't_robot', learn: 't_puzzle' };
 export default function Home() {
-  const p = useProgress();
+  const p = useProgress(), [lang, t] = useLang();
   const st = k => sumStars(p.stars[k]);
   const doneJs = Object.keys(p.done.js).length, doneWeb = Object.keys(p.done.web).length;
+  const plan = makePlan(p, p.profile, firstOpen, COURSE.length, WEB.length);
+  const daily = dailyTask(), dailyDone = !!p.g.dailyDone[dayKey()], due = p.g.review.filter(r => r.due <= dayKey()).length;
+  const goalPct = Math.min(100, p.today / p.goalXp * 100), r = p.rank, rankPct = r.next ? (p.xp - r.xp) / (r.next.xp - r.xp) * 100 : 100;
   const cards = [
-    { id: 'js', to: 'js', c: '#ffc93c', tag: `${COURSE.length} сабак`, t: 'JavaScript нөлдөн', d: 'Ар бир сөз жана белги эмнени билдирет, кайда колдонулат. Өзгөрмөлөрдүн ар бир саптагы мааниси көрсөтүлөт.', v: doneJs, max: COURSE.length, unit: 'сабак' },
-    { id: 'web', to: 'web', c: '#ff6fb5', tag: `${WEB.length} сабак`, t: 'HTML жана CSS', d: 'Барактын скелети жана кийими: тегдер, селекторлор, кутуча модели, flex, grid, анимация.', v: doneWeb, max: WEB.length, unit: 'сабак' },
-    { id: 'jsd', to: 'drill/jsd', c: '#ff9a3d', tag: '250 суроо', t: 'JS машыгуу', d: 'Бул код эмне чыгарат? Ар бир суроо башка, улам татаалдайт.', v: st('jsd'), max: 750, unit: '★' },
-    { id: 'wd', to: 'drill/wd', c: '#b98cff', tag: '250 суроо', t: 'HTML/CSS машыгуу', d: 'Тегдер, атрибуттар, селекторлор, кутуча, flex жана grid боюнча суроолор.', v: st('wd'), max: 750, unit: '★' },
-    { id: 'prac', to: 'prac', c: '#22c993', tag: '250 тапшырма', t: 'JS практикум', d: 'Кодду өзүң жазасың: программа аны иштетип, текшерип берет.', v: st('prac'), max: 750, unit: '★' },
-    { id: 'css', to: 'css', c: '#3db8ff', tag: '250 деңгээл', t: 'CSS оюну', d: 'Үлгүдөгүдөй кылып стилде. Кодуң узун болсо, аны кантип кыскартууну көрсөтөт.', v: st('cssg'), max: 750, unit: '★' },
-    { id: 'puzzle', to: 'puzzle', c: '#6c4dff', tag: '250 деңгээл', t: 'Код тизүү', d: 'Аралаш код бөлүктөрүн туура иретке тизип, программанын кантип иштээрин көр.', v: st('learn'), max: 750, unit: '★' },
-    { id: 'robot', to: 'robot', c: '#ff5468', tag: '250 деңгээл', t: 'Робот оюну', d: 'Шахмат тактасы: бурулуштар, тоскоолдуктар, флешка → компьютер, эки кабат, эки робот, лабиринт.', v: st('grid'), max: 750, unit: '★' },
+    { id: 'js', to: 'js', c: '#ffc93c', tag: t('lessonsN', { n: COURSE.length }), t: t('t_js'), d: t('tile_js'), v: doneJs, max: COURSE.length, unit: '' },
+    { id: 'web', to: 'web', c: '#ff6fb5', tag: t('lessonsN', { n: WEB.length }), t: t('t_web'), d: t('tile_web'), v: doneWeb, max: WEB.length, unit: '' },
+    { id: 'jsd', to: 'drill/jsd', c: '#ff9a3d', tag: t('qN'), t: t('t_jsd'), d: t('tile_jsd'), v: st('jsd'), max: 750, unit: '★' },
+    { id: 'wd', to: 'drill/wd', c: '#b98cff', tag: t('qN'), t: t('t_wd'), d: t('tile_wd'), v: st('wd'), max: 750, unit: '★' },
+    { id: 'prac', to: 'prac', c: '#22c993', tag: t('tasksN'), t: t('t_prac'), d: t('tile_prac'), v: st('prac'), max: 750, unit: '★' },
+    { id: 'css', to: 'css', c: '#3db8ff', tag: t('levelsN'), t: t('t_css'), d: t('tile_css'), v: st('cssg'), max: 750, unit: '★' },
+    { id: 'puzzle', to: 'puzzle', c: '#6c4dff', tag: t('levelsN'), t: t('t_puzzle'), d: t('tile_puzzle'), v: st('learn'), max: 750, unit: '★' },
+    { id: 'robot', to: 'robot', c: '#ff5468', tag: t('levelsN'), t: t('t_robot'), d: t('tile_robot'), v: st('grid'), max: 750, unit: '★' },
   ];
+  const planLabel = it => it.kind === 'js' || it.kind === 'web' ? `${t('planLesson')} ${it.n + 1}` : t('lvlN', { n: it.n + 1 });
   return (
     <div className="home">
-      <section className="hhero sticker">
-        <div className="hh-text">
-          <div className="eyebrow">Кыргыз тилинде · нөлдөн кесипкөй деңгээлге чейин</div>
-          <h1>Программалоону <span>оюн ойноп</span> үйрөн</h1>
-          <p>JavaScript, HTML жана CSS: ар бир сөз, ар бир белги түшүндүрүлөт. Анан өзүң код жазып, оюндарда машыгасың.</p>
-          <div className="hstats"><span className="pill"><span className="s">★</span>{Object.values(p.stars).reduce((a, o) => a + sumStars(o), 0)} жылдыз</span><span className="pill">✓ {doneJs + doneWeb} сабак бүттү</span></div>
+      <section className="dash sticker">
+        <div className="dash-top">
+          <button className="dash-av" onClick={() => go('me')} aria-label={t('profile')}>{p.profile?.avatar || '🙂'}</button>
+          <div className="dash-hi"><h1>{t('hello', { name: p.profile?.name || '' })}</h1>
+            <button className="rankline" onClick={() => go('me')}><span>{r.ic} {L(r, lang)}</span><span className="xpbar"><i style={{ width: rankPct + '%' }} /></span><span className="xpn">{p.xp} XP</span></button>
+          </div>
+          <div className={'flame' + (p.streak ? ' on' : '')} title={t('p_streak')}><span>🔥</span><b>{p.streak}</b></div>
         </div>
-        <div className="guide"><BotFace mood="happy" /><div className="bubble"><div className="who">БИТ</div><div className="say">Салам! Жаңы баштасаң, «JavaScript нөлдөн» сабагынан башта. Ар бир бөлүмдө 250 уникалдуу тапшырма бар.</div></div></div>
+        <div className="dash-row">
+          <div className="goalbox"><div className="ring" style={{ '--p': goalPct }}><span>{Math.round(goalPct)}%</span></div><div><b>{t('todayGoal')}</b><small>{p.today} / {p.goalXp} XP</small><small className="muted">{p.streak ? t('streak', { n: p.streak }) : t('streak0')}</small></div></div>
+          {plan[0] && <button className="btn mint big cont" onClick={() => go(plan[0].to)}>▶ {t('continue')}<small>{t(PLAN_T[plan[0].kind])} · {planLabel(plan[0])}</small></button>}
+        </div>
+        <div className="lbl-sm">{t('planToday')}</div>
+        <div className="plan">{plan.map((it, i) => <button key={i} className="planit" onClick={() => go(it.to)}><span className="pi">{PLAN_IC[it.kind]}</span><span><small>{[t('planLesson'), t('planPractice'), t('planGame')][p.profile?.level === 'good' ? [1, 0, 2][i] : i]}</small><b>{t(PLAN_T[it.kind])}</b><em>{planLabel(it)}</em></span></button>)}</div>
+        <div className="dash-cards">
+          <button className={'mini daily' + (dailyDone ? ' done' : '')} onClick={() => go(`drill/${daily.kind}/${daily.i}`)}><span className="pi">{dailyDone ? '✅' : '🎁'}</span><span><b>{t('daily')}</b><small>{dailyDone ? t('dailyDone') : t('dailySub', { n: 25 })}</small></span></button>
+          <button className="mini" onClick={() => go('review')}><span className="pi">🔁</span><span><b>{t('review')}</b><small>{due ? t('reviewSub', { n: due }) : t('reviewNone')}</small></span>{due > 0 && <em className="badge-n">{due}</em>}</button>
+          <button className="mini" onClick={() => go('rating')}><span className="pi">🏆</span><span><b>{t('rating')}</b><small>{t('myPlace')}</small></span></button>
+        </div>
       </section>
+      {t('contentNote') && <p className="note-ru">ℹ️ {t('contentNote')}</p>}
       <div className="tiles">
-        {cards.map((c, i) => (
+        {cards.map(c => (
           <button key={c.id} className="sticker tile" style={{ '--hc': c.c }} onClick={() => go(c.to)}>
             <div className="tile-art">{ART[c.id]}</div>
             <div className="tile-body">

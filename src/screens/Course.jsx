@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import CodeArea from '../components/CodeArea.jsx';
+import { explainError, errTitle } from '../lib/errors.js';
 import COURSE from '../data/course.json';
 import { useProgress, useBot, Guide, CodeBlock, Shadow } from '../components/ui.jsx';
 import { breakdown } from '../lib/code.js';
@@ -30,10 +31,10 @@ export function ChapterMap({ list, done, prefix, title, sub, drill, hero }) {
     </div>
   );
 }
-function Out({ ex }) {
+function Out({ ex, code }) {
   return (
     <>
-      <div className="cons">{typeof ex.out === 'string' ? <div className="w">{ex.out}</div> : !ex.out || !ex.out.length ? <div className="empty">(Консолго эч нерсе чыккан жок)</div> : ex.out.map((o, i) => <div key={i} className={o.k || ''}>{o.t}</div>)}</div>
+      <div className="cons">{typeof ex.out === 'string' ? <div className="w">{ex.out}</div> : !ex.out || !ex.out.length ? <div className="empty">(Консолго эч нерсе чыккан жок)</div> : ex.out.map((o, i) => <div key={i} className={o.k || ''}>{o.t}{o.k === 'e' && code != null && <div className="errhelp"><b>🤖 {errTitle()}</b> {explainError(o.t, code)}</div>}</div>)}</div>
       {ex.rand && <div className="rnote">Кокус сан: ар иштеткенде башка чыгат.</div>}
       {ex.after != null && <div className="pvs"><div><span>Мурун</span><Shadow className="pv" html={ex.html} /></div><div><span>Кийин</span><Shadow className="pv" html={ex.after} /></div></div>}
     </>
@@ -100,7 +101,7 @@ function Sandbox({ initial }) {
       <h3>Өзүң жазып көр</h3><p className="sub">Кодду өзгөртүп, ▶ бас. Бул жерде Консоль гана иштейт (барак элементтери жок).</p>
       <CodeArea lang="js" className="sbx" value={code} onChange={setCode} aria-label="Өз кодуң" />
       <div className="exfoot"><button className="btn small mint" onClick={async () => { setRes({ wait: true }); setRes(await runSandbox(code)); }}>▶ Иштет</button><button className="btn small" onClick={() => { setCode(initial); setRes(null); }}>Баштапкы код</button></div>
-      {res && (res.wait ? <div className="cons"><div className="empty">Иштеп жатат...</div></div> : res.blocked ? <div className="cons"><div className="w">Бул баракта браузер жазылган кодду түз иштетүүгө уруксат бербейт. Мисалдардагы ▶ баскычтары иштейт.</div></div> : <><Out ex={{ out: res.out }} />{res.timeout && <div className="rnote">Код 2 секунддан ашык иштеди, ошондуктан токтотулду. Чексиз цикл жокпу?</div>}</>)}
+      {res && (res.wait ? <div className="cons"><div className="empty">Иштеп жатат...</div></div> : res.blocked ? <div className="cons"><div className="w">Бул баракта браузер жазылган кодду түз иштетүүгө уруксат бербейт. Мисалдардагы ▶ баскычтары иштейт.</div></div> : <><Out ex={{ out: res.out }} code={code} />{res.timeout && <div className="rnote">Код 2 секунддан ашык иштеди, ошондуктан токтотулду. Чексиз цикл жокпу?</div>}</>)}
     </section>
   );
 }
