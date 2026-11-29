@@ -71,7 +71,8 @@ function Shell() {
   const p = useProgress(), [lang, t] = useLang();
   useEffect(() => { const f = () => { setRoute(parse(location.hash)); window.scrollTo({ top: 0 }); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   useEffect(() => onTrack(() => setRoute(r => [...r])), []);
-  const hdr = useRef(null);
+  const hdr = useRef(null), [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => { const f = () => setMenuOpen(false); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   useEffect(() => { const el = hdr.current; if (!el) return; const set = () => document.documentElement.style.setProperty('--tbh', el.offsetHeight + 'px'); set(); const ro = new ResizeObserver(set); ro.observe(el); return () => ro.disconnect(); });
   useEffect(() => { if (p.celeb) { sfx.win(); confetti(); setTimeout(confetti, 600); } }, [p.celeb]);
   const parent = parentOf(route);
@@ -94,11 +95,12 @@ function Shell() {
   else if (a === 'me') screen = <Profile />;
   else if (a === 'review') screen = <Review />;
   else { screen = <Path route={['path', getTrack(p)]} />; wide = false; }
-  const immersive = a === 'path' && route.length >= 4;
+  const immersive = a === 'path' && route.length >= 4, game = a === 'robot' && n != null;
   const isTabRoot = TABS.some(tb => tb.to === route.join('/')) || (a === 'path' && route.length <= 2);
   if (!p.profile) return <div className="app v2 solo"><main className="screen"><Welcome /></main></div>;
   return (
-    <div className={'app v2' + (immersive ? ' immersive' : '') + (wide ? ' wide' : ' narrowc')}>
+    <div className={'app v2' + (immersive ? ' immersive' : '') + (wide ? ' wide' : ' narrowc') + (game ? ' game' : '') + (menuOpen ? ' menu-open' : '')}>
+      {game && <button className={'gamearrow' + (menuOpen ? ' up' : '')} onClick={() => setMenuOpen(!menuOpen)} aria-label={t('nav_learn')} aria-expanded={menuOpen}><svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}
       {!immersive && <aside className="sidenav"><button className="brand" onClick={() => go('')}><BotFace mood="happy" size={40} /><b>Код Устаканасы</b></button><NavItems route={route} t={t} p={p} /></aside>}
       <div className="maincol">
         {!immersive && <header className="topbar2" ref={hdr}><StatBar />{!isTabRoot && parent !== null && <div className="backrow"><button className="backbtn" onClick={() => go(parent)} aria-label={t('back')}>←</button><b>{crumb}</b></div>}</header>}
