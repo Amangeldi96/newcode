@@ -14,4 +14,4 @@
 6. Орусчага толук которуу: окуу жолу → сабактар → машыгуу/практикум → оюндар → маалымдама.
 
 ## Кийинки кадам
-6-пункт: окуу жолу ✅. JS сабактары: 1–10 ✅ (src/data/ru/course0.js, overlay). Кийинки: course.json 10–19 → ru/course1.js, index.js ичине кош. Калганы: code.js түшүндүрмөлөрү, errors.js, web.js, gens, bank*, learn, оюндар, refKy.
+6-пункт: окуу жолу ✅. JS сабактары: 1–20 ✅ (src/data/ru/courseN.js overlay, index.js). Текшерүү: node scripts/check-ru.mjs (#35 браузер name — кадимки). Кийинки: course.json 20–29 → ru/course2.js. Калганы: code.js түшүндүрмөлөрү, errors.js, web.js, gens, bank*, learn, оюндар, refKy.

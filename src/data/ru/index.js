@@ -1,6 +1,7 @@
 /* Russian lesson lists, built once from the Kyrgyz data plus overlays. Missing overlays fall back to Kyrgyz. */
 import { applyRu } from './apply.js';
 import c0 from './course0.js';
-const COURSE_RU = [...c0];
+import c1 from './course1.js';
+const COURSE_RU = [...c0, ...c1];
 let cache = null;
 export function courseRu(ky) { if (!cache) cache = ky.map((L, i) => applyRu(L, COURSE_RU[i])); return cache; }
