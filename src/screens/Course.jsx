@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import CodeArea from '../components/CodeArea.jsx';
 import COURSE from '../data/course.json';
 import { useProgress, useBot, Guide, CodeBlock, Shadow } from '../components/ui.jsx';
 import { breakdown } from '../lib/code.js';
@@ -97,7 +98,7 @@ function Sandbox({ initial }) {
   return (
     <section className="sticker lsec">
       <h3>Өзүң жазып көр</h3><p className="sub">Кодду өзгөртүп, ▶ бас. Бул жерде Консоль гана иштейт (барак элементтери жок).</p>
-      <textarea className="sbx" spellCheck="false" value={code} onChange={e => setCode(e.target.value)} onKeyDown={e => { if (e.key === 'Tab') { e.preventDefault(); const t = e.target, s = t.selectionStart; setCode(code.slice(0, s) + '  ' + code.slice(t.selectionEnd)); requestAnimationFrame(() => { t.selectionStart = t.selectionEnd = s + 2; }); } }} aria-label="Өз кодуң" />
+      <CodeArea lang="js" className="sbx" value={code} onChange={setCode} aria-label="Өз кодуң" />
       <div className="exfoot"><button className="btn small mint" onClick={async () => { setRes({ wait: true }); setRes(await runSandbox(code)); }}>▶ Иштет</button><button className="btn small" onClick={() => { setCode(initial); setRes(null); }}>Баштапкы код</button></div>
       {res && (res.wait ? <div className="cons"><div className="empty">Иштеп жатат...</div></div> : res.blocked ? <div className="cons"><div className="w">Бул баракта браузер жазылган кодду түз иштетүүгө уруксат бербейт. Мисалдардагы ▶ баскычтары иштейт.</div></div> : <><Out ex={{ out: res.out }} />{res.timeout && <div className="rnote">Код 2 секунддан ашык иштеди, ошондуктан токтотулду. Чексиз цикл жокпу?</div>}</>)}
     </section>

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import CodeArea from '../components/CodeArea.jsx';
 import { cssLevel } from '../data/gens.js';
 import { WGLOSS } from '../data/web.js';
 import { useProgress, useBot, Guide, WebCode, Shadow, LevelGrid, MapHead, ResultModal } from '../components/ui.jsx';
@@ -53,7 +54,7 @@ function Level({ i }) {
       <div className="ccol">
         {colors.length > 0 && <div className="sticker pbox colorhint"><div className="lang">Түстөр · басып кодго кой</div><div className="chips">{colors.map((x, j) => <button key={j} className="cchip" onClick={() => insert(x.c)} title={`${x.sel} → ${x.prop}`}><i style={{ background: x.c }} /><code>{x.c}</code><small>{PROP_KY[x.prop] || x.prop} · {x.sel}</small></button>)}</div></div>}
         <div className="editor"><div className="ed-head"><span><b>style.css</b> · өзүң жаз</span><span>{cssMin(css).length} белги</span></div>
-          <textarea ref={ta} className="codearea" spellCheck="false" value={css} aria-label="CSS" onChange={e => { setCss(e.target.value); store.set('ccss:' + i, e.target.value); }} onKeyDown={e => { if (e.key === 'Tab') { e.preventDefault(); const t = e.target, s = t.selectionStart, v = css.slice(0, s) + '  ' + css.slice(t.selectionEnd); setCss(v); requestAnimationFrame(() => { t.selectionStart = t.selectionEnd = s + 2; }); } }} /></div>
+          <CodeArea taRef={ta} lang="css" extra={{ colors: colors.map(x => x.c), selectors: [...new Set([...Lv.html.matchAll(/class="([^"]+)"/g)].flatMap(m => m[1].split(/\s+/).map(c => '.' + c)).concat([...Lv.html.matchAll(/id="([^"]+)"/g)].map(m => '#' + m[1])))] }} className="codearea" value={css} aria-label="CSS" onChange={v => { setCss(v); store.set('ccss:' + i, v); }} /></div>
         <div className="actions"><button className="btn grape run" onClick={check}>✓ Текшер</button><button className="btn sun" onClick={() => { const d = diff().find(x => !x.ok) || { s: Lv.checks[0][0], pr: Lv.checks[0][1] }; say(`Кеңеш: ${d.s} үчүн ${d.pr} касиетин текшер. ${WGLOSS[d.pr] || ''}`, 'think'); }}>Кеңеш</button><button className="btn" onClick={() => { sol.current = true; say('Бир чечим (1 жылдыз берилет):', 'idle', Lv.ref); }}>Чечим</button></div>
         <Guide bot={bot} />
         {res && <div className="sticker pbox"><div className="lang">Текшерүү</div>

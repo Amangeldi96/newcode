@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import CodeArea from '../components/CodeArea.jsx';
 import { practiceTask } from '../data/gens.js';
 import { useProgress, useBot, Guide, WebCode, LevelGrid, MapHead, ResultModal } from '../components/ui.jsx';
 import { pracDoc, ctxFor } from '../lib/practice.js';
@@ -37,7 +38,7 @@ function Task({ i }) {
       </div>
       <div className="pcol">
         <div className="editor"><div className="ed-head"><span><b>script.js</b> · өзүң жаз</span></div>
-          <textarea className="codearea" spellCheck="false" value={code} aria-label="Код" onChange={e => { setCode(e.target.value); store.set('pcode:' + i, e.target.value); }} onKeyDown={e => { if (e.key === 'Tab') { e.preventDefault(); const t = e.target, s = t.selectionStart, v = code.slice(0, s) + '  ' + code.slice(t.selectionEnd); setCode(v); requestAnimationFrame(() => { t.selectionStart = t.selectionEnd = s + 2; }); } }} /></div>
+          <CodeArea lang="js" className="codearea" value={code} aria-label="Код" onChange={v => { setCode(v); store.set('pcode:' + i, v); }} /></div>
         <div className="actions"><button className="btn mint run" onClick={onRun}>▶ Иштет</button><button className="btn grape" onClick={onCheck}>✓ Текшер</button><button className="btn sun" onClick={() => say('Кеңеш: ' + T.hint, 'think')}>Кеңеш</button><button className="btn" onClick={() => { sol.current = true; say('Бир чечим. Аны көчүрбөй, өзүң терип жаз (1 жылдыз берилет):', 'idle', T.sol); }}>Чечим</button></div>
         <div className="sticker panel"><h4>Консоль <small>console.log</small></h4><div className="console">{!con ? <div className="empty">Азырынча бош.</div> : !con.length ? <div className="empty">(Консолго эч нерсе чыккан жок)</div> : con.map((l, j) => <div key={j} className={l.k}>{l.t}</div>)}</div></div>
         {res && <div className="sticker pbox"><div className="lang">Текшерүү</div><ul className="checks">{res.list.map((x, j) => <li key={j} className={x.ok ? 'ok' : 'no'}>{x.ok ? '✓' : '✗'} {x.msg}</li>)}{res.errs > 0 && <li className="no">✗ Кодуңда ката бар (Консолду кара)</li>}</ul></div>}
