@@ -1169,3 +1169,16 @@ pre .tg { color: #ff8fb8; } pre .at { color: var(--t-num); } pre .av { color: va
   .app.v2.game .rgame .guide .bubble .say { font-size: 13.5px; }
 }
 @media (min-width: 701px) and (min-height: 521px) { .app.v2.game .rgame .editor.prog .lines { min-height: 100px; max-height: max(110px, calc(100dvh - var(--tbh, 110px) - 440px)); } }
+/* ☰ menu button (courses + language) */
+.sb-menu { width: 48px; height: 44px; display: grid; place-items: center; border: 2px solid var(--line); border-radius: 14px; background: #fff; cursor: pointer; box-shadow: 0 3px 0 var(--line); transition: transform .12s, box-shadow .12s, background .15s; }
+.sb-menu:active { transform: translateY(3px); box-shadow: 0 0 0 var(--line); }
+.sb-menu:hover { background: #f7f7f7; }
+.sb-menu .hb { width: 22px; height: 16px; position: relative; display: block; }
+.sb-menu .hb i { position: absolute; left: 0; right: 0; height: 3px; border-radius: 3px; background: var(--ink); transition: transform .25s cubic-bezier(.3, 1.4, .5, 1), opacity .2s, top .25s; }
+.sb-menu .hb i:nth-child(1) { top: 0; } .sb-menu .hb i:nth-child(2) { top: 6.5px; } .sb-menu .hb i:nth-child(3) { top: 13px; }
+.sb-menu.open .hb i:nth-child(1) { top: 6.5px; transform: rotate(45deg); } .sb-menu.open .hb i:nth-child(2) { opacity: 0; } .sb-menu.open .hb i:nth-child(3) { top: 6.5px; transform: rotate(-45deg); }
+@media (min-width: 1024px) { .sb-menu { width: 52px; height: 48px; } }
+/* progress ring exactly around the 3D node (face + its bottom shadow) */
+.pnode { --sh: 8px; margin-top: 0; }
+.pring { left: 50%; top: calc(50% + var(--sh, 8px) / 2); transform: translate(-50%, -50%); }
+@media (min-width: 1024px) { .pnode { --sh: 9px; } .pring { top: calc(50% + 4.5px); } }

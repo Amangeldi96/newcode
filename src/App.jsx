@@ -60,7 +60,7 @@ export function StatBar() {
   const total = Object.values(p.stars).reduce((a, o) => a + sumStars(o), 0);
   return <>
     <div className="statbar">
-      <button className="sb-course" onClick={() => setMenu(true)} aria-label={t('myCourses')}><span>{tr === 'js' ? '⚡' : tr === 'ref' ? '📖' : '🌐'}</span><small>{lang === 'ru' ? 'RU' : 'KG'}</small></button>
+      <button className={'sb-menu' + (menu ? ' open' : '')} onClick={() => setMenu(true)} aria-label={t('myCourses')} aria-expanded={menu}><span className="hb"><i /><i /><i /></span></button>
       <button className={'sb-stat' + (p.streak ? ' fire' : '')} onClick={() => go('me')} title={t('p_streak')}><IFlame on={p.streak > 0} size={26} /><b>{p.streak}</b></button>
       <button className="sb-stat gem" onClick={() => go('rating')} title="XP"><IGem size={24} /><b>{p.xp}</b></button>
       <button className="sb-stat star" onClick={() => go('hub')} title={t('allStars')}><IStar size={26} fill="#ffc93c" stroke="#f0a800" /><b>{total}</b></button>
