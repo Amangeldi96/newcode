@@ -3,9 +3,10 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Accounts: the id is sha256 of the secret nickname, so nobody can list or guess them.
-    // A device can read an account only if it knows the nickname (get, never list).
+    // An account can be read only by its exact id (= knowing the nickname); listing is never allowed.
+    // (No sign-in needed for `get`, so the Face ID server does not create extra anonymous users.)
     match /accounts/{ak} {
-      allow get: if request.auth != null;
+      allow get: if true;
       allow list: if false;
       allow create: if request.auth != null
         && request.resource.data.uids == [request.auth.uid]

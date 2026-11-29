@@ -10,7 +10,7 @@
 import { generateRegistrationOptions, verifyRegistrationResponse, generateAuthenticationOptions, verifyAuthenticationResponse } from '@simplewebauthn/server';
 import { randomBytes } from 'crypto';
 
-const API_KEY = 'AIzaSyDyHchJAtr6x1pQIABGl_HKIcpXB-8413I', PROJECT = 'javascript-860f7';
+const PROJECT = 'javascript-860f7';
 const MAX_AGE = 5 * 60e3;
 const b64 = u8 => Buffer.from(u8).toString('base64url');
 const unb64 = s => new Uint8Array(Buffer.from(s, 'base64url'));
@@ -20,18 +20,11 @@ const rpOf = req => { const h = host(req), rpID = h.split(':')[0]; return { rpID
 const newChallenge = () => new Uint8Array(Buffer.from(`${Date.now()}.${randomBytes(24).toString('base64url')}`));
 const fresh = ch => { try { const t = +Buffer.from(ch, 'base64url').toString().split('.')[0]; return t > 0 && Date.now() - t < MAX_AGE && t - Date.now() < 60e3; } catch { return false; } };
 
-/* read an account with a server-side anonymous Firebase session (rules allow `get` for signed-in users) */
-let tok = null;
-async function idToken() {
-  if (tok && tok.exp > Date.now() + 60e3) return tok.id;
-  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${API_KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) });
-  const j = await r.json(); if (!j.idToken) throw new Error('firebase-auth');
-  tok = { id: j.idToken, exp: Date.now() + (+j.expiresIn || 3600) * 1000 }; return tok.id;
-}
+/* read an account directly (rules allow `get` of one account by its secret id; no sign-in, so no extra Firebase users) */
 export async function readAccount(ak) {
   if (!/^[0-9a-f]{64}$/.test(ak)) return null;
   if (process.env.PASSKEY_TEST === '1') return globalThis.__pkAccounts?.[ak] || null;
-  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/accounts/${ak}`, { headers: { Authorization: 'Bearer ' + await idToken() } });
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/accounts/${ak}`, { headers: {} });
   if (r.status === 404) return null; if (!r.ok) throw new Error('firestore ' + r.status);
   const f = (await r.json()).fields || {}, pk = f.passkeys?.mapValue?.fields || {};
   const passkeys = {}; for (const [id, v] of Object.entries(pk)) { const m = v.mapValue?.fields || {}; passkeys[id] = { publicKey: m.publicKey?.stringValue, counter: +(m.counter?.integerValue || 0), transports: (m.transports?.arrayValue?.values || []).map(x => x.stringValue) }; }
