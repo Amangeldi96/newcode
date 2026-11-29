@@ -2,6 +2,8 @@
 import { GLOSS } from './code.js';
 import { CSS_NAMES } from './practice.js';
 import { WGLOSS } from '../data/web.js';
+import { getLang } from './i18n.js';
+import { GLOSS_RU, WGLOSS_RU, COMPLETE_RU } from './codeRu.js';
 
 const C = '\u0001';
 const short = s => (s || '').split(/(?<=[.!?])\s/)[0].slice(0, 90);
@@ -147,9 +149,22 @@ function htmlSuggest(text, pos) {
   return items.length ? { from: pos - pre.length, items } : null;
 }
 
+/* Russian: descriptions come from the glossaries or the COMPLETE_RU dictionary */
+const SHORT_RU = new Map();
+function ruDesc(d) {
+  if (!d) return d;
+  if (!SHORT_RU.size) { for (const k in GLOSS) if (GLOSS_RU[k]) SHORT_RU.set(short(GLOSS[k]), short(GLOSS_RU[k])); for (const k in WGLOSS) if (WGLOSS_RU[k]) SHORT_RU.set(short(WGLOSS[k]), short(WGLOSS_RU[k])); }
+  let m;
+  if (COMPLETE_RU[d]) return COMPLETE_RU[d];
+  if (SHORT_RU.has(d)) return SHORT_RU.get(d);
+  if ((m = d.match(/^<(.+)> тегин жабат$/))) return `закрывает тег <${m[1]}>`;
+  if ((m = d.match(/^(.+) маанилеринин бири$/))) return `одно из значений ${m[1]}`;
+  return d;
+}
 export function suggest(text, pos, lang, extra) {
   const r = lang === 'css' ? cssSuggest(text, pos, extra) : lang === 'html' ? htmlSuggest(text, pos) : jsSuggest(text, pos);
   if (r) r.items = r.items.slice(0, 8);
+  if (r && getLang() === 'ru') r.items = r.items.map(it => ({ ...it, desc: ruDesc(it.desc), kind: COMPLETE_RU[it.kind] || it.kind }));
   return r;
 }
 export const CURSOR = C;
