@@ -104,7 +104,7 @@ function Shell() {
   return (
     <div className={'app v2' + (immersive ? ' immersive' : '') + (wide ? ' wide' : ' narrowc') + (game ? ' game' : '') + (menuOpen ? ' menu-open' : '')}>
       {game && <button className={'gamearrow' + (menuOpen ? ' up' : '')} onPointerDown={e => { e.preventDefault(); setMenuOpen(m => !m); }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setMenuOpen(m => !m); } }} aria-label={t('nav_learn')} aria-expanded={menuOpen}><svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}
-      {!immersive && <aside className="sidenav"><button className="brand" onClick={() => go('')}><img src="./favicon.svg" width="42" height="42" alt="" /><b>IT Code</b></button><NavItems route={route} t={t} p={p} /></aside>}
+      {!immersive && <aside className="sidenav"><button className="brand" onClick={() => go('')}><img src="./logo-512.png" width="42" height="42" alt="" /><b>IT Code</b></button><NavItems route={route} t={t} p={p} /></aside>}
       <div className="maincol">
         {!immersive && <header className="topbar2" ref={hdr}><StatBar />{!isTabRoot && parent !== null && <div className="backrow"><button className="backbtn" onClick={() => go(parent)} aria-label={t('back')}>←</button><b>{crumb}</b></div>}</header>}
         <main className="screen" key={route.join('/')}>
