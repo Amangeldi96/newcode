@@ -1001,3 +1001,12 @@ body:has(.v2) { background: #fff; background-image: none; }
   .app.v2.game.menu-open .gamearrow { top: var(--tbh, 58px); } .app.v2.game .gamearrow.up svg { transform: rotate(180deg); }
 }
 @keyframes slideDown { from { transform: translateY(-100%); } } @keyframes slideUp { from { transform: translateY(100%); } }
+/* no text selection / tap highlight on UI; still selectable where you type or read code */
+html { -webkit-tap-highlight-color: transparent; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, [contenteditable], .codearea, .sbx, .play textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+button:focus:not(:focus-visible) { outline: none; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .app.v2.game .gamearrow { top: 12px; width: 64px; height: 34px; border: 2px solid var(--line); border-radius: 18px; touch-action: manipulation; box-shadow: 0 3px 0 var(--line), 0 4px 12px rgba(0,0,0,.08); }
+  .app.v2.game.menu-open .gamearrow { top: calc(var(--tbh, 58px) + 8px); }
+}

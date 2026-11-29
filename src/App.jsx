@@ -100,7 +100,7 @@ function Shell() {
   if (!p.profile) return <div className="app v2 solo"><main className="screen"><Welcome /></main></div>;
   return (
     <div className={'app v2' + (immersive ? ' immersive' : '') + (wide ? ' wide' : ' narrowc') + (game ? ' game' : '') + (menuOpen ? ' menu-open' : '')}>
-      {game && <button className={'gamearrow' + (menuOpen ? ' up' : '')} onClick={() => setMenuOpen(!menuOpen)} aria-label={t('nav_learn')} aria-expanded={menuOpen}><svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}
+      {game && <button className={'gamearrow' + (menuOpen ? ' up' : '')} onPointerDown={e => { e.preventDefault(); setMenuOpen(m => !m); }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setMenuOpen(m => !m); } }} aria-label={t('nav_learn')} aria-expanded={menuOpen}><svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}
       {!immersive && <aside className="sidenav"><button className="brand" onClick={() => go('')}><BotFace mood="happy" size={40} /><b>Код Устаканасы</b></button><NavItems route={route} t={t} p={p} /></aside>}
       <div className="maincol">
         {!immersive && <header className="topbar2" ref={hdr}><StatBar />{!isTabRoot && parent !== null && <div className="backrow"><button className="backbtn" onClick={() => go(parent)} aria-label={t('back')}>←</button><b>{crumb}</b></div>}</header>}
