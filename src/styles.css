@@ -566,3 +566,9 @@ details.lesson p { margin: 5px 0 0; color: #3b3760; font-weight: 600; font-size:
 .scene.g3d { height: clamp(340px, 64vh, 640px); background: #ece7ff; }
 @media (max-width: 720px) { .scene.g3d, .scene.g3d.tall { height: clamp(260px, calc((100vw - 32px) * var(--ar, 1)), 720px); } }
 .tile-art img.robot3d { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.colorhint .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.cchip { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left; background: var(--card); border: var(--stk); border-radius: 12px; padding: 6px 10px 6px 6px; box-shadow: 2px 2px 0 var(--ink); cursor: pointer; color: var(--ink); }
+.cchip:active { transform: translate(2px, 2px); box-shadow: none; }
+.cchip i { grid-row: span 2; width: 30px; height: 30px; border-radius: 8px; border: 2px solid var(--ink); }
+.cchip code { font: 700 14px var(--font-code); }
+.cchip small { font-size: 11px; color: var(--muted); font-weight: 800; }

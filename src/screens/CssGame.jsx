@@ -8,12 +8,29 @@ import { sfx, confetti } from '../lib/sound.js';
 import { go } from '../App.jsx';
 
 const STAGE = 'display:block;min-height:180px;padding:14px;font:15px/1.4 system-ui,sans-serif;color:#1f1b3d;background:#fff';
+const NAMED = 'white|black|red|green|blue|teal|navy|tomato|orange|gold|purple|pink|gray|grey|silver|crimson|coral|salmon|olive|maroon|lime|aqua|cyan|magenta|violet|indigo|brown|tan|beige|ivory|khaki|orchid|plum|skyblue|steelblue|royalblue|slateblue|seagreen|darkgreen|darkblue|darkred|hotpink|yellow|transparent';
+const COLOR_RE = new RegExp(`#[0-9a-fA-F]{3,8}\\b|rgba?\\([^)]*\\)|hsla?\\([^)]*\\)|\\b(?:${NAMED})\\b`, 'g');
+const PROP_KY = { color: 'тексттин түсү', background: 'фон', 'background-color': 'фон', border: 'чек ара', 'border-left': 'сол чек ара', 'border-bottom': 'ылдыйкы чек ара', 'border-top': 'үстүңкү чек ара', 'border-right': 'оң чек ара', 'border-color': 'чек аранын түсү', outline: 'контур', 'box-shadow': 'көлөкө', 'text-shadow': 'тексттин көлөкөсү' };
+function colorHints(ref) {
+  const out = [], seen = new Set();
+  for (const m of ref.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+    const sel = m[1].trim();
+    for (const d of m[2].split(';')) {
+      const k = d.indexOf(':'); if (k < 0) continue;
+      const prop = d.slice(0, k).trim(), val = d.slice(k + 1);
+      for (const c of val.match(COLOR_RE) || []) { const key = sel + prop + c; if (seen.has(key) || c === 'transparent') continue; seen.add(key); out.push({ sel, prop, c }); }
+    }
+  }
+  return out;
+}
 const LBL = ['кутуча', 'текст', 'баскыч', 'flex', 'flex', 'grid', 'position', 'аватар', 'аралаш', 'аралаш'];
 function Level({ i }) {
   const Lv = cssLevel(i), p = useProgress();
   const [css, setCss] = useState(() => store.get('ccss:' + i, Lv.starter));
   const [res, setRes] = useState(null), [modal, setModal] = useState(null);
   const [bot, say] = useBot('CSS жазган сайын «Сенин» көрүнүшү жаңыланат. Кыска жана таза жаз!');
+  const ta = useRef(null), colors = colorHints(Lv.ref);
+  const insert = c => { const t = ta.current; if (!t) return; const a = t.selectionStart ?? css.length, b = t.selectionEnd ?? a, v = css.slice(0, a) + c + css.slice(b); setCss(v); store.set('ccss:' + i, v); sfx.place(); say(`${c} коюлду. Бул түс — ${c.startsWith('#') ? 'он алтылык (hex) код: # белгиси, анан кызыл, жашыл, көк үлүштөрү' : 'түстүн аты'}.`, 'idle'); requestAnimationFrame(() => { t.focus(); t.selectionStart = t.selectionEnd = a + c.length; }); };
   const tgt = useRef(null), mine = useRef(null), fails = useRef(0), sol = useRef(false);
   const diff = () => Lv.checks.map(([s, pr]) => { const a = tgt.current.root().querySelector(s), b = mine.current.root().querySelector(s); const va = a ? getComputedStyle(a).getPropertyValue(pr) : '', vb = b ? getComputedStyle(b).getPropertyValue(pr) : ''; return { s, pr, ok: va === vb, va, vb }; });
   const check = () => {
@@ -34,8 +51,9 @@ function Level({ i }) {
         <div className="sticker pbox"><div className="lang">HTML (өзгөрбөйт)</div><WebCode src={Lv.html} lang="html" onExplain={(t, tok) => say(t, 'idle', tok)} />{Lv.base && <><div className="lang">Даяр CSS</div><WebCode src={Lv.base} lang="css" onExplain={(t, tok) => say(t, 'idle', tok)} /></>}</div>
       </div>
       <div className="ccol">
+        {colors.length > 0 && <div className="sticker pbox colorhint"><div className="lang">Түстөр · басып кодго кой</div><div className="chips">{colors.map((x, j) => <button key={j} className="cchip" onClick={() => insert(x.c)} title={`${x.sel} → ${x.prop}`}><i style={{ background: x.c }} /><code>{x.c}</code><small>{PROP_KY[x.prop] || x.prop} · {x.sel}</small></button>)}</div></div>}
         <div className="editor"><div className="ed-head"><span><b>style.css</b> · өзүң жаз</span><span>{cssMin(css).length} белги</span></div>
-          <textarea className="codearea" spellCheck="false" value={css} aria-label="CSS" onChange={e => { setCss(e.target.value); store.set('ccss:' + i, e.target.value); }} onKeyDown={e => { if (e.key === 'Tab') { e.preventDefault(); const t = e.target, s = t.selectionStart, v = css.slice(0, s) + '  ' + css.slice(t.selectionEnd); setCss(v); requestAnimationFrame(() => { t.selectionStart = t.selectionEnd = s + 2; }); } }} /></div>
+          <textarea ref={ta} className="codearea" spellCheck="false" value={css} aria-label="CSS" onChange={e => { setCss(e.target.value); store.set('ccss:' + i, e.target.value); }} onKeyDown={e => { if (e.key === 'Tab') { e.preventDefault(); const t = e.target, s = t.selectionStart, v = css.slice(0, s) + '  ' + css.slice(t.selectionEnd); setCss(v); requestAnimationFrame(() => { t.selectionStart = t.selectionEnd = s + 2; }); } }} /></div>
         <div className="actions"><button className="btn grape run" onClick={check}>✓ Текшер</button><button className="btn sun" onClick={() => { const d = diff().find(x => !x.ok) || { s: Lv.checks[0][0], pr: Lv.checks[0][1] }; say(`Кеңеш: ${d.s} үчүн ${d.pr} касиетин текшер. ${WGLOSS[d.pr] || ''}`, 'think'); }}>Кеңеш</button><button className="btn" onClick={() => { sol.current = true; say('Бир чечим (1 жылдыз берилет):', 'idle', Lv.ref); }}>Чечим</button></div>
         <Guide bot={bot} />
         {res && <div className="sticker pbox"><div className="lang">Текшерүү</div>
