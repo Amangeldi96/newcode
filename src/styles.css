@@ -1150,3 +1150,22 @@ pre .tg { color: #ff8fb8; } pre .at { color: var(--t-num); } pre .av { color: va
   .reflist { grid-template-columns: repeat(3, 1fr); }
 }
 .flag { border-radius: 4px; box-shadow: 0 0 0 1px rgba(0,0,0,.12); display: block; }
+/* robot game on computers / tablets: board pinned on the left (full height), Bit + code + commands on the right */
+@media (min-width: 701px) and (min-height: 521px) {
+  .app.v2.game .rgame { grid-template-columns: minmax(0, 1.45fr) minmax(360px, 1fr); gap: 14px 18px; align-items: start; }
+  .app.v2.game .rgame .rleft { display: contents; }
+  .app.v2.game .rgame .scene.g3d, .app.v2.game .rgame .scene.g3d.tall { grid-column: 1; grid-row: 1 / span 30; position: sticky; top: calc(var(--tbh, 110px) + 10px); height: calc(100dvh - var(--tbh, 110px) - 26px) !important; min-height: 320px; }
+  .app.v2.game .rgame .rleft > .guide { grid-column: 2; order: 1; }
+  .app.v2.game .rgame .rright { grid-column: 2; order: 2; position: static; }
+  .app.v2.game .rgame .rleft > .palette { grid-column: 2; order: 3; padding-bottom: 20px; }
+  .app.v2.game .rgame .editor.prog { max-height: none; }
+  .app.v2.game .rgame .editor.prog .lines { min-height: 180px; }
+  .app.v2.game .screen { padding-bottom: 20px; }
+}
+@media (min-width: 701px) and (min-height: 521px) {
+  .app.v2.game .rgame .rleft > .palette { order: 2; padding-bottom: 0; }
+  .app.v2.game .rgame .rright { order: 3; }
+  .app.v2.game .rgame .editor.prog .lines { min-height: 120px; max-height: max(160px, calc(100dvh - var(--tbh, 110px) - 380px)); overflow-y: auto; }
+  .app.v2.game .rgame .guide .bubble .say { font-size: 13.5px; }
+}
+@media (min-width: 701px) and (min-height: 521px) { .app.v2.game .rgame .editor.prog .lines { min-height: 100px; max-height: max(110px, calc(100dvh - var(--tbh, 110px) - 440px)); } }
