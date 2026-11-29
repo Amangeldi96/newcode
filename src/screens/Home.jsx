@@ -1,34 +1,10 @@
-import { useEffect, useRef } from 'react';
 import { BotFace, useProgress, sumStars } from '../components/ui.jsx';
-import { drawBoard, drawTopBot, BOTC } from '../lib/gridDraw.js';
 import { hl } from '../lib/code.js';
 import { go } from '../App.jsx';
 import COURSE from '../data/course.json';
 import { WEB } from '../data/web.js';
 
-function RobotArt() {
-  const cv = useRef(null);
-  useEffect(() => {
-    const rows = ['....B..', '.C..#P.', '..D....', '#...BG.'];
-    const S = { floors: [rows.map(r => r.split(''))] }, goals = [{ f: 0, x: 5, y: 3, bot: 0 }];
-    // path: (0,0) → right 3 → down 2 (pick at 2,2? path passes) → right ... simple loop of waypoints
-    const pts = [[0, 0, 1], [3, 0, 2], [3, 2, 3], [2, 2, 2], [2, 3, 1], [3, 3, 0], [3, 2, 1], [5, 2, 2], [5, 3, 2]];
-    let raf;
-    const f = () => {
-      const c = cv.current; if (!c) return;
-      const r = c.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
-      if (c.width !== Math.round(r.width * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
-      const ctx = c.getContext('2d'), t = performance.now() / 1000, geo = drawBoard(ctx, c.width, c.height, S, goals, t, { dpr, top: 0 });
-      const seg = (t * .9) % (pts.length - 1), k = Math.floor(seg), q = seg - k, A = pts[k], B = pts[k + 1];
-      const x = A[0] + (B[0] - A[0]) * q, y = A[1] + (B[1] - A[1]) * q, d = Math.abs(B[0] - A[0]) + Math.abs(B[1] - A[1]) ? (B[0] > A[0] ? 1 : B[0] < A[0] ? 3 : B[1] > A[1] ? 2 : 0) : A[2];
-      const b = geo.boards[0];
-      drawTopBot(ctx, b.ox + (x + .5) * geo.ts, b.oy + (y + .5) * geo.ts, geo.ts, (d - 1) * Math.PI / 2, BOTC[0], 'happy', t, k >= 4, null);
-      raf = requestAnimationFrame(f);
-    };
-    raf = requestAnimationFrame(f); return () => cancelAnimationFrame(raf);
-  }, []);
-  return <canvas ref={cv} aria-hidden="true" />;
-}
+const RobotArt = () => <img className="robot3d" src="./robot3d.jpg" alt="" loading="lazy" />;
 const code = src => <div className="codeart" dangerouslySetInnerHTML={{ __html: src.split('\n').map(hl).join('\n') }} />;
 const ART = {
   js: <div className="wordart">{['let', 'if', 'for', 'function', 'console.log()', '=>', '[ ]', 'Map'].map((w, i) => <span key={w} style={{ '--r': `${[-6, 4, -3, 5, -4, 3, -5, 6][i]}deg` }}>{w}</span>)}</div>,

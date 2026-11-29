@@ -19,8 +19,8 @@ export const GKIND = {
   floordisk: { name: 'Кабат + флешка', short: 'кабат+флешка' },
   maze: { name: 'Белгисиз лабиринт: while + if', short: 'лабиринт' },
 };
-export const GUNLOCK = [['walk', 0], ['turns', 2], ['boxes', 6], ['disk', 14], ['floors', 26], ['two', 38], ['loop', 50], ['func', 70], ['disk2', 90], ['floordisk', 105], ['maze', 120]];
-export const GFROM = { fwd: 0, tr: 2, tl: 2, pick: 14, ins: 14, for: 50, end: 50, def: 70, call: 70, while: 120, if: 120, else: 120 };
+export const GUNLOCK = [['walk', 0], ['turns', 1], ['boxes', 6], ['disk', 14], ['floors', 26], ['two', 38], ['loop', 50], ['func', 70], ['disk2', 90], ['floordisk', 105], ['maze', 120]];
+export const GFROM = { fwd: 0, tr: 0, tl: 0, pick: 14, ins: 14, for: 50, end: 50, def: 70, call: 70, while: 120, if: 120, else: 120 };
 export const GCONDS = ['!robot.atGoal()', 'robot.wallAhead()', '!robot.wallAhead()', 'robot.wallRight()', '!robot.wallRight()', 'robot.wallLeft()', 'robot.onDisk()'];
 export const GFNAMES = ['corner', 'step', 'hop'];
 
@@ -153,7 +153,7 @@ function genOne(k, kind, salt) {
   if (kind === 'disk' || kind === 'disk2') { if (!deliver(0, 0)) return null; if (kind === 'disk2' && !deliver(0, 0)) return null; L.goalText = kind === 'disk' ? 'Флешканы алып (robot.pick()), компьютерге кара да, салып кой (robot.insert()).' : 'Эки флешканы тең компьютерлерге салып кой. Бир убакта бир гана флешка көтөрө аласың.'; }
   else if (kind === 'floordisk') { if (!deliver(1, 0)) return null; L.goalText = 'Флешка 2-кабатта, компьютер 1-кабатта. Тепкич аркылуу өт!'; }
   else {
-    const gf = nf === 2 ? 1 : 0, gl = pickFree(gf); if (!gl) return null;
+    const gf = nf === 2 ? 1 : 0, gl = kind === 'walk' ? { f: 0, x: r.int(2, w - 1), y: start.y } : pickFree(gf); if (!gl) return null; taken.add(key(gl.f, gl.x, gl.y));
     floors[gf][gl.y][gl.x] = 'G'; goals.push({ f: gf, x: gl.x, y: gl.y, bot: 0 });
     if (Math.abs(gl.x - start.x) + Math.abs(gl.y - start.y) < Math.min(3, w - 1)) return null;
     if (kind === 'two') {
@@ -177,7 +177,7 @@ function buildGrid(N = 250) {
   const out = [], seen = new Set(), used = new Map(), recent = [];
   for (let k = 0; k < N; k++) {
     const intro = GUNLOCK.find(([, at]) => at === k);
-    const unl = GUNLOCK.filter(([t, at]) => at <= k && !(t === 'walk' && k > 6)).map(([t, at]) => ({ t, at }));
+    const unl = GUNLOCK.filter(([t, at]) => at <= k && !(t === 'walk' && k > 3)).map(([t, at]) => ({ t, at }));
     const na = Math.min(3, unl.length - 1), avoid = na > 0 ? recent.slice(-na) : [], newest = unl[unl.length - 1];
     let order = intro ? [intro[0]] : unl.filter(x => !avoid.includes(x.t)).sort((a, b) => (used.get(a.t) || 0) - (used.get(b.t) || 0) || b.at - a.at).map(x => x.t);
     if (!intro && newest && k - newest.at < 15 && k % 3 === 1 && !avoid.includes(newest.t)) order = [newest.t, ...order.filter(t => t !== newest.t)];

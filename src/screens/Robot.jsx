@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { gridLevel, GKIND, GFROM, GCONDS, GFNAMES, GFAIL, gParse, gState, gRun, gSim, makeMaze } from '../data/grid.js';
 import { useProgress, useBot, Guide, LevelGrid, MapHead, ResultModal } from '../components/ui.jsx';
 import { drawBoard, drawTopBot, BOTC } from '../lib/gridDraw.js';
+import { Board3D } from '../lib/grid3d.js';
 import { hl } from '../lib/code.js';
 import { sfx, confetti } from '../lib/sound.js';
 import { store } from '../lib/store.js';
@@ -33,7 +34,7 @@ const COND_TIP = {
   'robot.onDisk()': 'флешканын үстүндө турамбы?',
 };
 const INTRO = {
-  walk: 'Салам! Бул шахмат тактасы. Мен желекке жетишим керек. robot.forward(3) — мен караган тарапка 3 клетка басам. Буйрукту басып программага кош, санды − / + менен өзгөрт, анан ▶ Иштет.',
+  walk: 'Салам! Мен робот Бит. Желекке жетишим керек. robot.forward(3) — мен караган тарапка 3 клетка басам. robot.turnLeft() жана robot.turnRight() — ордумда солго же оңго бурулам. Буйрукту басып программага кош, санды − / + менен өзгөрт, анан ▶ Иштет.',
   turns: 'Жаңы: бурулуштар! Мен караган тарапка гана басам. robot.turnRight() — оңго, robot.turnLeft() — солго бурулам. Бурулуу кадам эмес: мен ордумда айланам. Кайсы тарапты карап турганымды көзүмдөн көр.',
   boxes: 'Жаңы: тоскоолдуктар! Кутуча, тумбочка жана дубалдын ичинен өтө албайм — урунуп калам. Алардын айланасынан жол тап.',
   disk: 'Жаңы: флешка жана компьютер! Флешканын үстүнө барып robot.pick() жаз. Анан компьютердин жанына барып, ага КАРАП туруп robot.insert() жаз.',
@@ -82,37 +83,36 @@ function Level({ i }) {
   if (!G.current) reset();
   const save = np => { setProg(np); store.set('gprog:' + i, np); reset(); setExec({ line: -1 }); };
   useEffect(() => () => { meta.current.token++; }, []);
+  const b3 = useRef(null);
   useEffect(() => {
-    let raf;
+    let raf, board = null;
+    try { board = new Board3D(cv.current); } catch { board = null; }
+    b3.current = board;
     const loop = now => {
       const c = cv.current; if (!c) return;
-      const r = c.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+      const r = c.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2), t = now / 1000, { s, v } = G.current;
+      if (board) { board.resize(Math.round(r.width), Math.round(r.height), dpr); board.render(s, Lv.current.goals, v, t, mood.current); raf = requestAnimationFrame(loop); return; }
       if (c.width !== Math.round(r.width * dpr) || c.height !== Math.round(r.height * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
-      const ctx = c.getContext('2d'), t = now / 1000, { s, v } = G.current;
+      const ctx = c.getContext('2d');
       const geo = drawBoard(ctx, c.width, c.height, s, Lv.current.goals, t, { dpr, trail: G.current.trail, activeFloor: v[0].f });
       v.forEach((b, k) => {
-        if (b.alpha <= 0) return; const B = geo.boards[b.f], ts = geo.ts;
-        ctx.globalAlpha = b.alpha;
-        drawTopBot(ctx, B.ox + (b.x + .5 + b.bx) * ts, B.oy + (b.y + .5 + b.by) * ts - b.hop * ts * .15, ts * (1 + b.hop * .12), b.a, BOTC[k], k === 0 ? mood.current : 'idle', t + k, b.carry, two ? String(k + 1) : null);
-        ctx.globalAlpha = 1;
+        const f = b.fl ? (b.fl.q < .5 ? b.fl.from : b.fl.to) : b.f, B = geo.boards[f], ts = geo.ts;
+        drawTopBot(ctx, B.ox + (b.x + .5 + b.bx) * ts, B.oy + (b.y + .5 + b.by) * ts, ts, b.a, BOTC[k], k === 0 ? mood.current : 'idle', t + k, b.carry, two ? String(k + 1) : null);
       });
-      G.current.fx = G.current.fx.filter(q => q.life > 0);
-      for (const q of G.current.fx) { const B = geo.boards[q.f]; q.x += q.vx; q.y += q.vy; q.life -= .03; ctx.globalAlpha = Math.max(0, q.life); ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(B.ox + q.x * geo.ts, B.oy + q.y * geo.ts, geo.ts * .07, 0, 7); ctx.fill(); }
-      ctx.globalAlpha = 1;
       raf = requestAnimationFrame(loop);
     };
-    raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop); return () => { cancelAnimationFrame(raf); if (board) board.dispose(); };
   }, [i]);
-  const burst = (f, x, y, col) => { for (let k = 0; k < 16; k++) { const a = Math.random() * Math.PI * 2, sp = .02 + Math.random() * .05; G.current.fx.push({ f, x: x + .5, y: y + .5, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, col }); } };
+  const burst = (f, x, y, col) => { if (b3.current) b3.current.burst(f, x, y, col); };
   const animate = async (ev, ms) => {
     const v = G.current.v[ev.bot], s = G.current.s;
     switch (ev.e) {
       case 'turn': { sfx.tick(); const a0 = v.a, a1 = a0 + (ev.dirRight ? 1 : -1) * Math.PI / 2; await tween(ms * .8, q => { v.a = a0 + (a1 - a0) * q; }); v.a = a1; return; }
       case 'move': sfx.walk(); G.current.trail.push({ ...ev.from, bot: ev.bot }); await tween(ms, q => { v.x = ev.from.x + (ev.to.x - ev.from.x) * q; v.y = ev.from.y + (ev.to.y - ev.from.y) * q; }); v.x = ev.to.x; v.y = ev.to.y; return;
-      case 'floor': sfx.jump(); await tween(ms * .6, q => { v.alpha = 1 - q; v.hop = q; }); v.f = ev.to; await tween(ms * .6, q => { v.alpha = q; v.hop = 1 - q; }); v.alpha = 1; v.hop = 0; if (ev.bot === 0) say(`${ev.to + 1}-кабатка өттүм!`, 'happy'); return;
+      case 'floor': sfx.jump(); v.fl = { from: v.f, to: ev.to, q: 0 }; await tween(ms * 1.6, q => { v.fl.q = q; }); v.f = ev.to; v.fl = null; if (ev.bot === 0) say(`${ev.to + 1}-кабатка өттүм!`, 'happy'); return;
       case 'bump': { sfx.err(); const d = s.bots[ev.bot].dir, dx = [0, 1, 0, -1][d], dy = [-1, 0, 1, 0][d]; await tween(ms * .9, q => { const k = Math.sin(q * Math.PI) * .3; v.bx = dx * k; v.by = dy * k; }); v.bx = v.by = 0; return; }
-      case 'pick': sfx.coin(); v.carry = true; burst(v.f, v.x, v.y, '#ff5468'); updHud(); await wait(ms * .5); return;
-      case 'insert': sfx.key(); v.carry = false; burst(ev.f, ev.x, ev.y, '#22c993'); updHud(); say('Флешка компьютерге салынды!', 'happy'); await wait(ms * .6); return;
+      case 'pick': sfx.coin(); await tween(ms * .5, q => { v.crouch = q; }); v.carry = true; await tween(ms * .5, q => { v.crouch = 1 - q; }); v.crouch = 0; burst(v.f, v.x, v.y, '#ff5468'); updHud(); await wait(ms * .5); return;
+      case 'insert': sfx.key(); await tween(ms * .6, q => { v.reach = q; }); v.carry = false; tween(ms * .6, q => { v.reach = 1 - q; }); burst(ev.f, ev.x, ev.y, '#22c993'); updHud(); say('Флешка компьютерге салынды!', 'happy'); await wait(ms * .6); return;
     }
   };
   const palette = useMemo(() => {
@@ -164,7 +164,7 @@ function Level({ i }) {
     }
     if (result.win) {
       let got = prog.length <= base.par ? 3 : prog.length <= base.par + 2 ? 2 : 1; if (m.sol) got = 1;
-      p.give('grid', i, got); sfx.win(); confetti(); G.current.v.forEach(v => { v.hop = 0; }); say(base.maze ? 'Желекке жеттик! Программа 6 түрдүү лабиринтте сыналды, баарында иштеди!' : 'Желекке жеттик! Ура!', 'happy');
+      p.give('grid', i, got); sfx.win(); confetti(); G.current.v.forEach(v => { v.cheer = true; }); say(base.maze ? 'Желекке жеттик! Программа 6 түрдүү лабиринтте сыналды, баарында иштеди!' : 'Желекке жеттик! Ура!', 'happy');
       setTimeout(() => setModal({ stars: got, title: got === 3 ? 'Эң кыска программа!' : 'Тапшырма аткарылды!', text: m.sol ? 'Чечимди көрүп жаздың, ошондуктан 1 жылдыз.' : got === 3 ? `${prog.length} сап менен жеттиң. Мыкты!` : `${prog.length} сап колдондуң. Эң кыскасы ${base.par} сап.`, onNext: () => go(`robot/${Math.min(249, i + 1)}`), onReplay: () => location.reload(), onMap: () => go('robot'), nextLabel: `${i + 2}-деңгээл →` }), 900);
       return;
     }
@@ -179,7 +179,7 @@ function Level({ i }) {
   return (
     <div className="rgame">
       <div className="rleft">
-        <div className={"sticker scene grid" + (base.floors.length > 1 ? " tall" : "")}><canvas ref={cv} aria-label="Робот оюну: шахмат тактасы" /><div className="hud"><span>{i + 1}-деңгээл · {GKIND[base.kind].name}</span>{base.maze && <span className="rand">Лабиринт ар жолу өзгөрөт</span>}{hud && <span>{hud}</span>}</div></div>
+        <div className={"sticker scene grid g3d" + (base.floors.length > 1 ? " tall" : "")} style={{ '--ar': ((base.floors[0].length * .85 + 2.2) * base.floors.length + (base.floors.length - 1) * 1.2) / (base.floors[0][0].length + 1) }}><canvas ref={cv} aria-label="Робот оюну: шахмат тактасы" /><div className="hud"><span>{i + 1}-деңгээл · {GKIND[base.kind].name}</span>{base.maze && <span className="rand">Лабиринт ар жолу өзгөрөт</span>}{hud && <span>{hud}</span>}</div></div>
         <Guide bot={bot} />
         <div className="palette"><span className="lbl">Кошуу:</span>{palette.map(c => <button key={c.t + c.bot} className="cmd" style={{ '--c': c.bot ? BOTC[1] : GCMD[c.t].c }} title={GCMD[c.t].tip} onClick={() => add(c)} dangerouslySetInnerHTML={{ __html: hl(GCMD[c.t].code({ n: c.t === 'for' ? 3 : 1, cond: c.t === 'while' ? '!robot.atGoal()' : '!robot.wallRight()', name: 'corner', bot: c.bot })) }} />)}</div>
       </div>
