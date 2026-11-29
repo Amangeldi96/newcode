@@ -25,8 +25,8 @@ export default function Profile() {
   const r = p.rank, pct = r.next ? (p.xp - r.xp) / (r.next.xp - r.xp) * 100 : 100;
   const sec = [['t_js', Object.keys(p.done.js).length, COURSE.length], ['t_web', Object.keys(p.done.web).length, WEB.length], ['t_jsd', sumStars(p.stars.jsd), 750], ['t_wd', sumStars(p.stars.wd), 750], ['t_prac', sumStars(p.stars.prac), 750], ['t_css', sumStars(p.stars.cssg), 750], ['t_puzzle', sumStars(p.stars.learn), 750], ['t_robot', sumStars(p.stars.grid), 750]];
   const [pkOk, setPkOk] = useState(false), [pkOn, setPkOn] = useState(passkeyOnHere()), [pkList, setPkList] = useState(null), [pkMsg, setPkMsg] = useState(''), [pkBusy, setPkBusy] = useState(false);
-  useEffect(() => { passkeySupported().then(setPkOk); if (myAccount()) listPasskeys().then(setPkList).catch(() => setPkList(null)); }, []);
-  const pkEnable = async () => { setPkBusy(true); setPkMsg(''); try { await registerPasskey(); setPkOn(true); setPkMsg(t('pk_done')); sfx.win(); listPasskeys().then(setPkList).catch(() => {}); } catch (e) { setPkMsg(pkError(e, t)); } setPkBusy(false); };
+  useEffect(() => { passkeySupported().then(setPkOk); if (myAccount() && !(location.hostname === 'localhost' && localStorage.getItem('kodust4:pk_mem'))) listPasskeys().then(setPkList).catch(() => setPkList(null)); }, []);
+  const pkEnable = async () => { setPkBusy(true); setPkMsg(''); try { await registerPasskey(p.profile?.name); setPkOn(true); setPkMsg(t('pk_done')); sfx.win(); listPasskeys().then(setPkList).catch(() => {}); } catch (e) { setPkMsg(pkError(e, t)); } setPkBusy(false); };
   const pkDel = async id => { try { await removePasskey(id); setPkList(l => (l || []).filter(x => x.id !== id)); } catch (e) { setPkMsg(pkError(e, t)); } };
   const acc = myAccount(), [nk, setNk] = useState(''), [yr, setYr] = useState(''), [show, setShow] = useState(false);
   const saveAcc = async () => { setGErr(null); if (!nickOk(nk)) { setGErr(t('w_nickBad')); return; } if (!/^\d{4}$/.test(yr)) { setGErr(t('w_yearBad')); return; }

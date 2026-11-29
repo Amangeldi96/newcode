@@ -1,6 +1,6 @@
-/* Face ID / fingerprint (passkeys) on the client */
+/* Face ID / fingerprint (passkeys) on the client — free, no server secrets */
 import { startRegistration, startAuthentication } from '@simplewebauthn/browser';
-import { getIdToken, myAccount, setAccount } from './cloud.js';
+import { myAccount, savePasskeyToAccount, listAccountPasskeys, removePasskeyFromAccount, joinByKey } from './cloud.js';
 import { store } from './store.js';
 
 export async function passkeySupported() {
@@ -8,41 +8,42 @@ export async function passkeySupported() {
 }
 export const passkeyOnHere = () => !!store.get('pkOn', false);
 async function call(action, extra = {}) {
-  const idToken = await getIdToken();
-  const r = await fetch('/api/passkey', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, idToken, ...extra }) });
-  let j = {}; try { j = await r.json(); } catch { /* not json */ }
-  if (!r.ok) throw Object.assign(new Error(j.error || 'http ' + r.status), { code: j.error || 'http', status: r.status });
+  let r; try { r = await fetch('/api/passkey', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...extra }) }); } catch { throw Object.assign(new Error('offline'), { code: 'offline' }); }
+  let j = {}; try { j = await r.json(); } catch { /* not json: e.g. dev server without /api */ }
+  if (!r.ok || (!j.options && !j.ok)) throw Object.assign(new Error(j.error || 'http ' + r.status), { code: j.error || (r.status === 404 ? 'no-api' : 'http'), status: r.status });
   return j;
 }
+/* local tests only (localhost + flag): keep passkeys in the test server's memory instead of Firestore */
+const testMem = () => location.hostname === 'localhost' && store.get('pk_mem', false);
 const deviceName = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'Түзмөк'; };
 
-/* turn on Face ID for the current account on this device */
-export async function registerPasskey() {
+export async function registerPasskey(name) {
   const acc = myAccount(); if (!acc) throw Object.assign(new Error('no-account'), { code: 'no-account' });
-  const { options } = await call('reg-options', { ak: acc.ak });
+  let exclude = []; if (!testMem()) try { exclude = (await listAccountPasskeys()).map(k => k.id); } catch { /* offline: server excludes nothing */ }
+  const { options } = await call('reg-options', { ak: acc.ak, name: name || 'IT Code', exclude });
   const response = await startRegistration({ optionsJSON: options });
-  await call('reg-verify', { response, device: deviceName() });
+  const { passkey } = await call('reg-verify', { response });
+  if (testMem()) await call('test-save', { ak: acc.ak, passkey: { ...passkey, device: deviceName() } }); else await savePasskeyToAccount({ ...passkey, device: deviceName() });
   store.set('pkOn', true);
   return true;
 }
-/* sign in with Face ID: the phone shows its saved passkeys for this site */
 export async function loginPasskey() {
   const { options } = await call('auth-options');
   const response = await startAuthentication({ optionsJSON: options });
-  const r = await call('auth-verify', { response });
-  setAccount({ ak: r.ak, nick: null }); store.set('pkOn', true);
+  const { ak } = await call('auth-verify', { response });
+  const r = testMem() ? { ...(await call('test-join', { ak })), } : await joinByKey(ak);
+  if (testMem()) (await import('./cloud.js')).setAccount({ ak, nick: null });
+  store.set('pkOn', true);
   return r;
 }
-export async function listPasskeys() { const acc = myAccount(); if (!acc) return []; return (await call('list', { ak: acc.ak })).passkeys; }
-export async function removePasskey(id) { const acc = myAccount(); await call('remove', { ak: acc.ak, id }); }
-/* readable error for the UI */
+export const listPasskeys = () => listAccountPasskeys();
+export const removePasskey = id => removePasskeyFromAccount(id);
 export function pkError(e, t) {
   const c = (e?.code === 'ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY' ? e?.cause?.name : null) || e?.code || e?.name || '';
   if (c === 'NotAllowedError' || c === 'AbortError') return t('pk_cancel');
-  if (c === 'InvalidStateError') return t('pk_exists');
-  if (c === 'not-configured') return t('pk_notcfg');
+  if (c === 'InvalidStateError' || c === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED') return t('pk_exists');
   if (c === 'unknown-passkey') return t('pk_unknown');
   if (c === 'no-account') return t('pk_noacc');
-  if (c === 'auth' || /offline|network/i.test(e?.message || '')) return t('w_offline');
+  if (c === 'offline' || c === 'no-api' || /offline|network|permission/i.test(e?.message || '')) return t('w_offline');
   return t('pk_fail') + (c ? ` (${c})` : '');
 }

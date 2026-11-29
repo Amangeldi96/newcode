@@ -80,6 +80,25 @@ export async function getIdToken() {
   if (location.hostname === 'localhost' && store.get('pk_test_token', null)) return store.get('pk_test_token');
   await need(); return F.auth.currentUser.getIdToken();
 }
+/* passkeys live inside the account document: accounts/{ak}.passkeys.{credId} = { publicKey, counter, transports, device, created } */
+export async function savePasskeyToAccount(pk) {
+  const acc = myAccount(); await need();
+  await F.S.updateDoc(accDoc(acc.ak), new F.S.FieldPath('passkeys', pk.id), { publicKey: pk.publicKey, counter: pk.counter || 0, transports: pk.transports || [], device: pk.device || '', created: Date.now() });
+}
+export async function listAccountPasskeys() {
+  const acc = myAccount(); if (!acc) return []; await need();
+  const s = await F.S.getDoc(accDoc(acc.ak)); const m = (s.exists() && s.data().passkeys) || {};
+  return Object.entries(m).map(([id, v]) => ({ id, device: v.device, created: v.created }));
+}
+export async function removePasskeyFromAccount(id) { const acc = myAccount(); await need(); await F.S.updateDoc(accDoc(acc.ak), new F.S.FieldPath('passkeys', id), F.S.deleteField()); }
+/* after the server confirmed a passkey: join the account on this device and load it */
+export async function joinByKey(ak) {
+  const uid = await need(), ref = accDoc(ak), s = await F.S.getDoc(ref);
+  if (!s.exists()) throw Object.assign(new Error('unknown-passkey'), { code: 'unknown-passkey' });
+  const d = s.data(); if (!(d.uids || []).includes(uid)) await F.S.updateDoc(ref, { uids: F.S.arrayUnion(uid) });
+  setAccount({ ak, nick: null });
+  return { name: d.name, avatar: d.avatar, data: d.data ? JSON.parse(d.data) : null };
+}
 export function signOutLocal() { store.set('acct', null); }
 
 /* ---- sync ---- */
