@@ -26,7 +26,7 @@ async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new Text
 export const accKey = nick => sha('itcode:' + normNick(nick));
 const yearHash = (nick, year) => sha('itcode:' + normNick(nick) + ':' + String(year).trim());
 export const myAccount = () => store.get('acct', null);   // { ak, nick }
-const setAccount = a => store.set('acct', a);
+export const setAccount = a => store.set('acct', a);
 
 async function load() {
   const [app, auth, fs] = await Promise.all([import('firebase/app'), import('firebase/auth'), import('firebase/firestore')]);
@@ -75,6 +75,10 @@ export async function joinAccount(nick, year) {
   if (!(d.uids || []).includes(uid)) await F.S.updateDoc(ref, { uids: F.S.arrayUnion(uid) });
   setAccount({ ak, nick: nick.trim() });
   return { ok: true, data: d.data ? JSON.parse(d.data) : null };
+}
+export async function getIdToken() {
+  if (location.hostname === 'localhost' && store.get('pk_test_token', null)) return store.get('pk_test_token');
+  await need(); return F.auth.currentUser.getIdToken();
 }
 export function signOutLocal() { store.set('acct', null); }
 

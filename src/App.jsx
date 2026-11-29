@@ -4,6 +4,7 @@ import { ProgressProvider, TipProvider, useProgress, sumStars, BotFace } from '.
 import { IHome, IGym, ILessons, IShield, IFlame, IGem, IStar, ICheck } from './components/Icons.jsx';
 import { getTrack, setTrack, onTrack } from './lib/track.js';
 import SidePanel from './components/SidePanel.jsx';
+import FacePrompt from './components/FacePrompt.jsx';
 import Lessons from './screens/Lessons.jsx';
 const Reference = lazy(() => import('./screens/Reference.jsx'));
 import { sfx, confetti } from './lib/sound.js';
@@ -114,6 +115,7 @@ function Shell() {
       {!immersive && !wide && <aside className="rightcol"><SidePanel /></aside>}
       {!immersive && <nav className="bottomnav"><NavItems route={route} t={t} p={p} /></nav>}
       {p.celeb && <div className="celeb" onClick={p.closeCeleb}><div className="celeb-box sticker" onClick={e => e.stopPropagation()}><div className="celeb-rays" /><div className="celeb-ic">{p.celeb.ic}</div><h2>{p.celeb.title}</h2><p className="celeb-t">{p.celeb.text}</p>{p.celeb.sub && <small>{p.celeb.sub}</small>}<button className="btn mint big" autoFocus onClick={p.closeCeleb}>{t('great')}</button></div></div>}
+      <FacePrompt />
       <div className="toasts" aria-live="polite">{p.toasts.map(x => <div key={x.id} className={'toast' + (x.small ? ' small' : '')}><span className="ic">{x.ic}</span><span><b>{x.title}</b>{x.text && <small>{x.text}</small>}</span></div>)}</div>
     </div>
   );
