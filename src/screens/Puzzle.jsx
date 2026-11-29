@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getLearn, TOPIC_SHORT } from '../data/learn.js';
 import { useProgress, useBot, Guide, LevelGrid, MapHead, ResultModal } from '../components/ui.jsx';
 import { hl, hlHtml, typeOf, fmtVal, TYPES } from '../lib/code.js';
+import { TYPES_RU } from '../lib/codeRu.js';
 import { sfx, confetti } from '../lib/sound.js';
 import { store } from '../lib/store.js';
 import { go } from '../App.jsx';
@@ -207,7 +208,7 @@ function Level({ i }) {
         <div className={'sticker tray-card' + (over === 'tray' ? ' over' : '')}>
           <div className="tray-head"><h3>{Tx('Код бөлүктөрү', 'Кусочки кода')}</h3><span>{Tx('Бас же сүйрөп кой. Айрымдары тузак!', 'Нажми или перетащи. Некоторые — ловушки!')}</span></div>
           <div className="tray">{!pool.length && <span className="muted">{Tx('Бардык бөлүктөр колдонулду.', 'Все кусочки использованы.')}</span>}{pool.map(b => <button key={b.id} className="chip" style={{ '--c': typeOf(b.c).c }} title={typeOf(b.c).label} disabled={solved || running} onPointerDown={drag({ from: 'pool', id: b.id })} onClick={e => { if (e.detail === 0) tap({ from: 'pool', id: b.id }); }} dangerouslySetInnerHTML={{ __html: hl(b.c) }} />)}</div>
-          <div className="keys">{TYPES.map(t => <span key={t.label}><i style={{ background: t.c }} />{t.label}</span>)}</div>
+          <div className="keys">{TYPES.map(t => <span key={t.label}><i style={{ background: t.c }} />{Tx(t.label, TYPES_RU[t.label] || t.label)}</span>)}</div>
         </div>
         <div className="sticker panel"><h4>{Tx('Консоль', 'Консоль')} <small>console.log</small></h4><div className="console">{!cons.length ? <div className="empty">{Tx('Азырынча бош.', 'Пока пусто.')}</div> : cons.map((c, k) => <div key={k} className={c.k || ''}>{c.t}</div>)}</div></div>
         <div className="sticker panel"><h4>{Tx('Өзгөрмөлөр', 'Переменные')} <small>{Tx('эс тутум', 'память')}</small></h4><div className="vars">{!Object.keys(vars.v).length ? <div className="empty">{Tx('Кутучалар код иштегенде пайда болот.', 'Коробки появятся, когда код заработает.')}</div> : <table><tbody>{Object.entries(vars.v).map(([k, v]) => <tr key={k + JSON.stringify(v)} className={vars.ch.includes(k) ? 'ch' : ''}><td>{k}</td><td dangerouslySetInnerHTML={{ __html: fmtVal(v) }} /></tr>)}</tbody></table>}</div></div>

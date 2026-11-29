@@ -298,46 +298,46 @@ const TEMPLATES = [
       yield { l: 7, note: tx('Анимация башталды!', 'Анимация началась!') };
       let x = 0;
       const mv = () => { const b = S.q('#ball'); b.style.left = Math.min(x, max) + 'px'; b.style.transform = `rotate(${x * 3.8}deg)`; S.q('#xv').textContent = x; };
-      for (let f = 0; f < 2; f++) { x += dx; yield { l: 3, v: { x } }; yield { l: 4, fx: mv }; yield { l: 5, note: f === 0 ? `${x} < ${lim} чын. Кийинки кадр...` : 'Ушинтип ар кадрда кайталанат. Эми чыныгы ылдамдыкта!' }; }
+      for (let f = 0; f < 2; f++) { x += dx; yield { l: 3, v: { x } }; yield { l: 4, fx: mv }; yield { l: 5, note: f === 0 ? tx(`${x} < ${lim} чын. Кийинки кадр...`, `${x} < ${lim} — верно. Следующий кадр...`) : tx('Ушинтип ар кадрда кайталанат. Эми чыныгы ылдамдыкта!', 'Так повторяется в каждом кадре. Теперь в настоящей скорости!') }; }
       while (x < lim) { x += dx; yield { l: 4, v: { x }, fx: mv, ms: 16, quiet: true }; }
-      yield { l: 5, note: `x = ${x}. ${x} < ${lim} жалган. Анимация токтоду!` };
+      yield { l: 5, note: tx(`x = ${x}. ${x} < ${lim} жалган. Анимация токтоду!`, `x = ${x}. ${x} < ${lim} — ложь. Анимация остановилась!`) };
     },
   };
 },
 (r) => {
-  const cls = r.pick(['night', 'dark', 'moon']), label = r.pick(['Күн / Түн', 'Жарык', 'Алмаштыр']);
+  const cls = r.pick(['night', 'dark', 'moon']), label = r.pick(tx(['Күн / Түн', 'Жарык', 'Алмаштыр'], ['День / Ночь', 'Свет', 'Переключить']));
   const Cap = cls[0].toUpperCase() + cls.slice(1);
   return {
-    title: r.pick(['Күн жана түн', 'if / else', 'Тандоо жаса']), goal: `Баскыч басылганда сценада '${cls}' классы жок болсо кошулсун, бар болсо алынсын.`,
-    concept: `<code>if (шарт) { A } else { B }</code>: шарт чын (true) болсо A, болбосо B иштейт. <code>classList.contains('${cls}')</code> класс бар-жогун текшерет. <code>add</code> кошот, <code>remove</code> алат.`,
+    title: r.pick([tx('Күн жана түн', 'День и ночь'), 'if / else', tx('Тандоо жаса', 'Сделай выбор')]), goal: tx(`Баскыч басылганда сценада '${cls}' классы жок болсо кошулсун, бар болсо алынсын.`, `При нажатии кнопки класс '${cls}' добавляется на сцену, если его нет, и убирается, если есть.`),
+    concept: tx(`<code>if (шарт) { A } else { B }</code>: шарт чын (true) болсо A, болбосо B иштейт. <code>classList.contains('${cls}')</code> класс бар-жогун текшерет. <code>add</code> кошот, <code>remove</code> алат.`, `<code>if (условие) { A } else { B }</code>: если условие верно (true) — работает A, иначе B. <code>classList.contains('${cls}')</code> проверяет, есть ли класс. <code>add</code> добавляет, <code>remove</code> убирает.`),
     html: `<div id="scene">\n  <div id="sun"></div>\n</div>\n<button id="btn" class="demo">${label}</button>`,
     lines: [
-      { c: "const scene = document.querySelector('#scene');", info: 'Көрүнүштү табат.', g: 1 },
-      { c: "const btn = document.querySelector('#btn');", info: 'Баскычты табат.', g: 1 },
-      { c: "btn.addEventListener('click', () => {", info: 'Баскыч басылганда шартты текшерет.' },
-      { c: `if (scene.classList.contains('${cls}')) {`, i: 1, info: `Суроо: '${cls}' классы барбы?` },
-      { c: `scene.classList.remove('${cls}');`, i: 2, info: 'Бар болсо, алып салат. Күн чыгат.' },
-      { c: '} else {', i: 1, info: 'Болбосо...' },
-      { c: `scene.classList.add('${cls}');`, i: 2, info: '...классты кошот. Түн болот.' },
-      { c: '}', i: 1, info: 'if / else бүттү.' },
-      { c: '});', info: 'click окуясын жабат.' },
+      { c: "const scene = document.querySelector('#scene');", info: tx('Көрүнүштү табат.', 'Находит сцену.'), g: 1 },
+      { c: "const btn = document.querySelector('#btn');", info: tx('Баскычты табат.', 'Находит кнопку.'), g: 1 },
+      { c: "btn.addEventListener('click', () => {", info: tx('Баскыч басылганда шартты текшерет.', 'При нажатии кнопки проверяет условие.') },
+      { c: `if (scene.classList.contains('${cls}')) {`, i: 1, info: tx(`Суроо: '${cls}' классы барбы?`, `Вопрос: есть ли класс '${cls}'?`) },
+      { c: `scene.classList.remove('${cls}');`, i: 2, info: tx('Бар болсо, алып салат. Күн чыгат.', 'Если есть — убирает. Наступает день.') },
+      { c: '} else {', i: 1, info: tx('Болбосо...', 'Иначе...') },
+      { c: `scene.classList.add('${cls}');`, i: 2, info: tx('...классты кошот. Түн болот.', '...добавляет класс. Наступает ночь.') },
+      { c: '}', i: 1, info: tx('if / else бүттү.', 'if / else закончился.') },
+      { c: '});', info: tx('click окуясын жабат.', 'Закрывает событие click.') },
     ],
     extra: [
-      { c: `if (scene.classList = '${cls}') {`, err: "TypeError: Cannot assign to read only property 'classList'", why: '= маани берет, салыштырбайт. Текшерүү үчүн contains керек.' },
-      { c: '} else if {', err: "SyntaxError: Unexpected token '{'", why: "else if'тен кийин шарт керек. Бул жерде жөн гана else жетиштүү." },
-      { c: `if (scene.classList.contains('${Cap}')) {`, warn: 'Түн келет, бирок кайра күн чыкпайт...', why: 'Класстын аты чоң тамга менен жазылды. Мындай класс жок, шарт дайыма жалган.' },
-      { c: `if (scene.classList.contains(${cls})) {`, err: `ReferenceError: ${cls} is not defined`, why: 'Класстын аты тырмакчасыз жазылды. JavaScript аны өзгөрмө деп ойлоду.' },
+      { c: `if (scene.classList = '${cls}') {`, err: "TypeError: Cannot assign to read only property 'classList'", why: tx('= маани берет, салыштырбайт. Текшерүү үчүн contains керек.', '= присваивает, а не сравнивает. Для проверки нужен contains.') },
+      { c: '} else if {', err: "SyntaxError: Unexpected token '{'", why: tx("else if'тен кийин шарт керек. Бул жерде жөн гана else жетиштүү.", "После else if нужно условие. Здесь достаточно просто else.") },
+      { c: `if (scene.classList.contains('${Cap}')) {`, warn: tx('Түн келет, бирок кайра күн чыкпайт...', 'Ночь наступает, а день больше не возвращается...'), why: tx('Класстын аты чоң тамга менен жазылды. Мындай класс жок, шарт дайыма жалган.', 'Имя класса написано с большой буквы. Такого класса нет, условие всегда ложно.') },
+      { c: `if (scene.classList.contains(${cls})) {`, err: `ReferenceError: ${cls} is not defined`, why: tx('Класстын аты тырмакчасыз жазылды. JavaScript аны өзгөрмө деп ойлоду.', 'Имя класса написано без кавычек. JavaScript принял его за переменную.') },
     ],
-    hint: 'if: бар болсо remove. else: add.', learned: ['if', 'else', 'classList'],
-    after: 'Баскычты бир нече жолу басып, кайсы бутак иштегенин кара!',
-    *trace() { yield { l: 0, v: { scene: E('div#scene') } }; yield { l: 1, v: { btn: E('button#btn') } }; yield { l: 2, note: 'Баскыч угуп турат...' }; yield { l: 8 }; },
+    hint: tx('if: бар болсо remove. else: add.', 'if: если есть — remove. else: add.'), learned: ['if', 'else', 'classList'],
+    after: tx('Баскычты бир нече жолу басып, кайсы бутак иштегенин кара!', 'Нажми кнопку несколько раз и посмотри, какая ветка работает!'),
+    *trace() { yield { l: 0, v: { scene: E('div#scene') } }; yield { l: 1, v: { btn: E('button#btn') } }; yield { l: 2, note: tx('Баскыч угуп турат...', 'Кнопка слушает...') }; yield { l: 8 }; },
     live(S, R) {
       const scene = S.q('#scene');
       S.q('#btn').addEventListener('click', () => {
         const on = scene.classList.contains(cls);
         if (on) scene.classList.remove(cls); else scene.classList.add(cls);
         sfx.tick();
-        R.flash([{ l: 2 }, { l: 3, note: on ? 'contains → true. remove иштейт.' : 'contains → false. else бутагына өтөбүз.' }, on ? { l: 4 } : { l: 5 }, ...(on ? [] : [{ l: 6 }])]);
+        R.flash([{ l: 2 }, { l: 3, note: on ? tx('contains → true. remove иштейт.', 'contains → true. Работает remove.') : tx('contains → false. else бутагына өтөбүз.', 'contains → false. Переходим в ветку else.') }, on ? { l: 4 } : { l: 5 }, ...(on ? [] : [{ l: 6 }])]);
       });
     },
   };
@@ -345,27 +345,27 @@ const TEMPLATES = [
 (r) => {
   const st = r.pick([10, 15, 20, 25, 30]), x0 = r.pick([60, 100, 140]);
   return {
-    title: r.pick(['Каарманды башкар', 'Клавиатура', 'Жебелер менен']), goal: `← → жебелери менен каарманды ${st} пикселден жылдыр.`, pad: true,
-    concept: "<code>keydown</code> — клавиша басылган окуя. <code>e.key</code> кайсы клавиша басылганын айтат: <code>'ArrowRight'</code>, <code>'ArrowLeft'</code>. <code>===</code> так барабардыкты текшерет.",
+    title: r.pick([tx('Каарманды башкар', 'Управляй героем'), tx('Клавиатура', 'Клавиатура'), tx('Жебелер менен', 'Стрелками')]), goal: tx(`← → жебелери менен каарманды ${st} пикселден жылдыр.`, `Двигай героя стрелками ← → на ${st} пикселей.`), pad: true,
+    concept: tx("<code>keydown</code> — клавиша басылган окуя. <code>e.key</code> кайсы клавиша басылганын айтат: <code>'ArrowRight'</code>, <code>'ArrowLeft'</code>. <code>===</code> так барабардыкты текшерет.", "<code>keydown</code> — событие нажатия клавиши. <code>e.key</code> говорит, какая клавиша нажата: <code>'ArrowRight'</code>, <code>'ArrowLeft'</code>. <code>===</code> проверяет строгое равенство."),
     html: '<div id="field">\n  <div id="hero"></div>\n</div>',
     lines: [
-      { c: "const hero = document.querySelector('#hero');", info: 'Каарманды табат.', g: 1 },
-      { c: `let x = ${x0};`, info: `Каармандын орду, ${x0}.`, g: 1 },
-      { c: "document.addEventListener('keydown', (e) => {", info: 'Клавиша басылган сайын иштейт. e — маалымат.' },
-      { c: `if (e.key === 'ArrowRight') x = x + ${st};`, i: 1, info: `Оң жебе: x ${st}гө көбөйөт.`, g: 2 },
-      { c: `if (e.key === 'ArrowLeft') x = x - ${st};`, i: 1, info: `Сол жебе: x ${st}гө азаят.`, g: 2 },
-      { c: "hero.style.left = x + 'px';", i: 1, info: 'Каарманды жылдырат.' },
-      { c: '});', info: 'Окуяны жабат.' },
+      { c: "const hero = document.querySelector('#hero');", info: tx('Каарманды табат.', 'Находит героя.'), g: 1 },
+      { c: `let x = ${x0};`, info: tx(`Каармандын орду, ${x0}.`, `Позиция героя, ${x0}.`), g: 1 },
+      { c: "document.addEventListener('keydown', (e) => {", info: tx('Клавиша басылган сайын иштейт. e — маалымат.', 'Работает при каждом нажатии клавиши. e — данные о событии.') },
+      { c: `if (e.key === 'ArrowRight') x = x + ${st};`, i: 1, info: tx(`Оң жебе: x ${st}гө көбөйөт.`, `Стрелка вправо: x растёт на ${st}.`), g: 2 },
+      { c: `if (e.key === 'ArrowLeft') x = x - ${st};`, i: 1, info: tx(`Сол жебе: x ${st}гө азаят.`, `Стрелка влево: x уменьшается на ${st}.`), g: 2 },
+      { c: "hero.style.left = x + 'px';", i: 1, info: tx('Каарманды жылдырат.', 'Двигает героя.') },
+      { c: '});', info: tx('Окуяны жабат.', 'Закрывает событие.') },
     ],
     extra: [
-      { c: `if (e.key === 'Right') x = x + ${st};`, warn: 'Оң жебе иштебей жатат...', why: "Оң жебенин аты 'Right' эмес, 'ArrowRight'." },
-      { c: "hero.left = x + 'px';", warn: 'x өзгөрөт, бирок каарман жылбайт...', why: 'Каармандын ордун style аркылуу өзгөрт: hero.style.left.' },
-      { c: `if (e.key = 'ArrowRight') x = x + ${st};`, warn: 'Кайсы клавишаны бассаң да оңго кетет...', why: '= маани берип коёт, ошондуктан шарт дайыма чын. === керек.' },
-      { c: `if (key === 'ArrowLeft') x = x - ${st};`, err: 'ReferenceError: key is not defined', why: "key өзүнчө өзгөрмө эмес, ал e'нин ичинде: e.key." },
+      { c: `if (e.key === 'Right') x = x + ${st};`, warn: tx('Оң жебе иштебей жатат...', 'Стрелка вправо не работает...'), why: tx("Оң жебенин аты 'Right' эмес, 'ArrowRight'.", "Стрелка вправо называется не 'Right', а 'ArrowRight'.") },
+      { c: "hero.left = x + 'px';", warn: tx('x өзгөрөт, бирок каарман жылбайт...', 'x меняется, а герой не двигается...'), why: tx('Каармандын ордун style аркылуу өзгөрт: hero.style.left.', 'Меняй позицию героя через style: hero.style.left.') },
+      { c: `if (e.key = 'ArrowRight') x = x + ${st};`, warn: tx('Кайсы клавишаны бассаң да оңго кетет...', 'Какую клавишу ни нажми — уходит вправо...'), why: tx('= маани берип коёт, ошондуктан шарт дайыма чын. === керек.', '= присваивает значение, поэтому условие всегда верно. Нужно ===.') },
+      { c: `if (key === 'ArrowLeft') x = x - ${st};`, err: 'ReferenceError: key is not defined', why: tx("key өзүнчө өзгөрмө эмес, ал e'нин ичинде: e.key.", "key — не отдельная переменная, она внутри e: e.key.") },
     ],
-    hint: 'Ичинде: эки if, анан жылдыруу.', learned: ['keydown', 'e.key', '==='], after: '← → жебелерин же натыйжадагы баскычтарды бас!',
+    hint: tx('Ичинде: эки if, анан жылдыруу.', 'Внутри: два if, потом движение.'), learned: ['keydown', 'e.key', '==='], after: tx('← → жебелерин же натыйжадагы баскычтарды бас!', 'Нажимай стрелки ← → или кнопки в результате!'),
     setup(S) { S.q('#hero').style.left = x0 + 'px'; },
-    *trace() { yield { l: 0, v: { hero: E('div#hero') } }; yield { l: 1, v: { x: x0 } }; yield { l: 2, note: 'Клавиатура угуп турат...' }; yield { l: 6 }; },
+    *trace() { yield { l: 0, v: { hero: E('div#hero') } }; yield { l: 1, v: { x: x0 } }; yield { l: 2, note: tx('Клавиатура угуп турат...', 'Клавиатура слушает...') }; yield { l: 6 }; },
     live(S, R) {
       let x = x0; const hero = S.q('#hero'), field = S.q('#field');
       S.onKey(e => {
@@ -379,34 +379,34 @@ const TEMPLATES = [
 (r) => {
   const st = r.pick([15, 20, 25]), thr = r.pick([25, 30, 35]);
   return {
-    title: r.pick(['Мини-оюн: Тыйын чогулт', 'Оюн жаса!', 'Тыйын аңчысы']), goal: 'Чыныгы оюн жаса: каарман тыйынга жеткенде упай кошулсун, тыйын жаңы жерге көчсүн.', pad: true,
-    concept: `Мурунку сабактардын баары бир программага чогулат. <code>Math.abs(a - b)</code> эки сандын аралыгын берет. <code>Math.random()</code> 0 менен 1дин ортосунда кокус сан берет. Аралык ${thr}дан аз болсо, тыйын алынды деп эсептейбиз. Оюндарда кагылышуу ушинтип текшерилет.`,
+    title: r.pick([tx('Мини-оюн: Тыйын чогулт', 'Мини-игра: собери монеты'), tx('Оюн жаса!', 'Сделай игру!'), tx('Тыйын аңчысы', 'Охотник за монетами')]), goal: tx('Чыныгы оюн жаса: каарман тыйынга жеткенде упай кошулсун, тыйын жаңы жерге көчсүн.', 'Сделай настоящую игру: когда герой доходит до монеты, прибавляется очко, а монета переезжает на новое место.'), pad: true,
+    concept: tx(`Мурунку сабактардын баары бир программага чогулат. <code>Math.abs(a - b)</code> эки сандын аралыгын берет. <code>Math.random()</code> 0 менен 1дин ортосунда кокус сан берет. Аралык ${thr}дан аз болсо, тыйын алынды деп эсептейбиз. Оюндарда кагылышуу ушинтип текшерилет.`, `Все прошлые уроки собираются в одну программу. <code>Math.abs(a - b)</code> даёт расстояние между двумя числами. <code>Math.random()</code> даёт случайное число от 0 до 1. Если расстояние меньше ${thr}, считаем, что монета взята. Так в играх проверяют столкновения.`),
     html: '<div id="field">\n  <div id="coin"></div>\n  <div id="hero"></div>\n</div>',
     lines: [
-      { c: "const hero = document.querySelector('#hero');", info: 'Каарманды табат.', g: 1 },
-      { c: "const coin = document.querySelector('#coin');", info: 'Тыйынды табат.', g: 1 },
-      { c: 'let x = 20;', info: 'Каармандын орду.', g: 1 },
-      { c: 'let score = 0;', info: 'Упай 0дөн башталат.', g: 1 },
-      { c: "document.addEventListener('keydown', (e) => {", info: 'Ар бир клавиша басылганда...' },
-      { c: `if (e.key === 'ArrowRight') x = x + ${st};`, i: 1, info: 'Оңго.', g: 2 },
-      { c: `if (e.key === 'ArrowLeft') x = x - ${st};`, i: 1, info: 'Солго.', g: 2 },
-      { c: "hero.style.left = x + 'px';", i: 1, info: 'Каарманды жылдырат.' },
-      { c: `if (Math.abs(x - coin.offsetLeft) < ${thr}) {`, i: 1, info: `Тыйынга чейинки аралык ${thr}дан азбы?` },
-      { c: 'score = score + 1;', i: 2, info: 'Упай +1.' },
-      { c: "console.log('Упай: ' + score);", i: 2, info: 'Упайды Консолго жазат.' },
-      { c: "coin.style.left = Math.floor(Math.random() * 260) + 'px';", i: 2, info: 'Тыйынды кокус жерге көчүрөт.' },
-      { c: '}', i: 1, info: "if'ти жабат." },
-      { c: '});', info: 'Окуяны жабат.' },
+      { c: "const hero = document.querySelector('#hero');", info: tx('Каарманды табат.', 'Находит героя.'), g: 1 },
+      { c: "const coin = document.querySelector('#coin');", info: tx('Тыйынды табат.', 'Находит монету.'), g: 1 },
+      { c: 'let x = 20;', info: tx('Каармандын орду.', 'Позиция героя.'), g: 1 },
+      { c: 'let score = 0;', info: tx('Упай 0дөн башталат.', 'Очки начинаются с 0.'), g: 1 },
+      { c: "document.addEventListener('keydown', (e) => {", info: tx('Ар бир клавиша басылганда...', 'При каждом нажатии клавиши...') },
+      { c: `if (e.key === 'ArrowRight') x = x + ${st};`, i: 1, info: tx('Оңго.', 'Вправо.'), g: 2 },
+      { c: `if (e.key === 'ArrowLeft') x = x - ${st};`, i: 1, info: tx('Солго.', 'Влево.'), g: 2 },
+      { c: "hero.style.left = x + 'px';", i: 1, info: tx('Каарманды жылдырат.', 'Двигает героя.') },
+      { c: `if (Math.abs(x - coin.offsetLeft) < ${thr}) {`, i: 1, info: tx(`Тыйынга чейинки аралык ${thr}дан азбы?`, `Расстояние до монеты меньше ${thr}?`) },
+      { c: 'score = score + 1;', i: 2, info: tx('Упай +1.', 'Очко +1.') },
+      { c: tx("console.log('Упай: ' + score);", "console.log('Очки: ' + score);"), i: 2, info: tx('Упайды Консолго жазат.', 'Пишет очки в консоль.') },
+      { c: "coin.style.left = Math.floor(Math.random() * 260) + 'px';", i: 2, info: tx('Тыйынды кокус жерге көчүрөт.', 'Переносит монету в случайное место.') },
+      { c: '}', i: 1, info: tx("if'ти жабат.", "Закрывает if.") },
+      { c: '});', info: tx('Окуяны жабат.', 'Закрывает событие.') },
     ],
     extra: [
-      { c: "let score = '0';", warn: 'Упай: 01, 011, 0111... Бул эмне?', why: "'0' текст. Текстке 1 кошулбайт, улап жазылат. Тырмакчасыз 0 керек." },
-      { c: 'if (x = coin.offsetLeft) {', warn: 'Каарман ар кадамда тыйынга секирет...', why: '= маани берет. Салыштыруу үчүн < же === колдонулат.' },
-      { c: "coin.style.left = Math.random * 260 + 'px';", warn: 'Тыйын жоголуп кетти...', why: 'Math.random — функция, кашаа керек: Math.random(). Кашаасыз NaN чыгат.' },
-      { c: 'score + 1;', warn: 'Упай дайыма 0...', why: 'score + 1 эсептейт, бирок жыйынтыкты сактабайт. score = score + 1 керек.' },
+      { c: "let score = '0';", warn: tx('Упай: 01, 011, 0111... Бул эмне?', 'Очки: 01, 011, 0111... Что это?'), why: tx("'0' текст. Текстке 1 кошулбайт, улап жазылат. Тырмакчасыз 0 керек.", "'0' — текст. 1 к тексту не прибавляется, а дописывается. Нужен 0 без кавычек.") },
+      { c: 'if (x = coin.offsetLeft) {', warn: tx('Каарман ар кадамда тыйынга секирет...', 'Герой на каждом шаге прыгает к монете...'), why: tx('= маани берет. Салыштыруу үчүн < же === колдонулат.', '= присваивает. Для сравнения используют < или ===.') },
+      { c: "coin.style.left = Math.random * 260 + 'px';", warn: tx('Тыйын жоголуп кетти...', 'Монета пропала...'), why: tx('Math.random — функция, кашаа керек: Math.random(). Кашаасыз NaN чыгат.', 'Math.random — функция, нужны скобки: Math.random(). Без скобок получится NaN.') },
+      { c: 'score + 1;', warn: tx('Упай дайыма 0...', 'Очки всегда 0...'), why: tx('score + 1 эсептейт, бирок жыйынтыкты сактабайт. score = score + 1 керек.', 'score + 1 считает, но не сохраняет результат. Нужно score = score + 1.') },
     ],
-    hint: 'Даярдык (4 сап) → окуя → жылдыруу → текшерүү → упай, Консоль, көчүрүү.', learned: ['Math.abs', 'Math.random', 'кагылышуу'],
-    after: 'Оюн даяр! ← → менен тыйын чогулт.',
-    *trace() { yield { l: 0, v: { hero: E('div#hero') } }; yield { l: 1, v: { coin: E('div#coin') } }; yield { l: 2, v: { x: 20 } }; yield { l: 3, v: { score: 0 } }; yield { l: 4, note: 'Оюн башталды!' }; yield { l: 13 }; },
+    hint: tx('Даярдык (4 сап) → окуя → жылдыруу → текшерүү → упай, Консоль, көчүрүү.', 'Подготовка (4 строки) → событие → движение → проверка → очко, консоль, перенос.'), learned: ['Math.abs', 'Math.random', tx('кагылышуу', 'столкновение')],
+    after: tx('Оюн даяр! ← → менен тыйын чогулт.', 'Игра готова! Собирай монеты стрелками ← →.'),
+    *trace() { yield { l: 0, v: { hero: E('div#hero') } }; yield { l: 1, v: { coin: E('div#coin') } }; yield { l: 2, v: { x: 20 } }; yield { l: 3, v: { score: 0 } }; yield { l: 4, note: tx('Оюн башталды!', 'Игра началась!') }; yield { l: 13 }; },
     live(S, R) {
       let x = 20, score = 0; const hero = S.q('#hero'), coin = S.q('#coin'), field = S.q('#field');
       hero.style.left = '20px'; coin.style.left = '200px';
@@ -416,8 +416,8 @@ const TEMPLATES = [
         const steps = [{ l: 4 }, { l: e.key === 'ArrowRight' ? 5 : 6, v: { x } }, { l: 7 }, { l: 8 }];
         if (Math.abs(x - coin.offsetLeft) < thr) {
           score++; coin.style.left = Math.floor(Math.random() * Math.min(260, field.clientWidth - 40)) + 'px'; sfx.coin();
-          steps.push({ l: 9, v: { score } }, { l: 10, log: 'Упай: ' + score }, { l: 11 }, { l: 12 });
-          S.say(score % 5 === 0 ? `${score} тыйын! Сен оюн жасадың, азамат!` : 'Тыйын! Упай: ' + score, 'happy');
+          steps.push({ l: 9, v: { score } }, { l: 10, log: tx('Упай: ', 'Очки: ') + score }, { l: 11 }, { l: 12 });
+          S.say(score % 5 === 0 ? tx(`${score} тыйын! Сен оюн жасадың, азамат!`, `${score} монет! Ты сделал игру, молодец!`) : tx('Тыйын! Упай: ', 'Монета! Очки: ') + score, 'happy');
         }
         R.flash(steps, 60);
       });
