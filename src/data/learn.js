@@ -1,86 +1,103 @@
 import { rng } from '../lib/rng.js';
 import { sfx } from '../lib/sound.js';
+import { getLang } from '../lib/i18n.js';
+/* language the levels are built in (set by getLearn) */
+let LG = 'ky';
+const tx = (ky, ru) => (LG === 'ru' ? ru : ky);
 const NAMES = ['Айгерим', 'Бакыт', 'Нурлан', 'Айзат', 'Тимур', 'Мирлан', 'Жибек', 'Эрмек', 'Асель', 'Данияр', 'Айбек', 'Сезим', 'Бектур', 'Нурай', 'Эльдар', 'Камила'];
-const GREET = ['Салам, дүйнө!', 'Кутман таң!', 'Мен программистмин', 'Код жазуу кызык!', 'Кыргызстан кооз', 'JavaScript сонун', 'Бүгүн жакшы күн', 'Мен үйрөнүп жатам'];
-const COLORS = [['tomato', 'кызыл'], ['orange', 'кызгылт сары'], ['slateblue', 'көгүш-кызгылт'], ['teal', 'жашыл-көк'], ['crimson', 'кочкул кызыл'], ['hotpink', 'ачык кызгылт'], ['gold', 'алтын'], ['seagreen', 'жашыл'], ['royalblue', 'көк'], ['purple', 'кызгылт көк']];
-const TITLES = ['Салам, JavaScript!', 'Менин биринчи сайтым', 'Код күчтүү!', 'Кош келиңиз!', 'Сыйкырдуу барак', 'Мен коддой алам!'];
-const COLLS = [
+const GREET_KY = ['Салам, дүйнө!', 'Кутман таң!', 'Мен программистмин', 'Код жазуу кызык!', 'Кыргызстан кооз', 'JavaScript сонун', 'Бүгүн жакшы күн', 'Мен үйрөнүп жатам'];
+const COLORS_KY = [['tomato', 'кызыл'], ['orange', 'кызгылт сары'], ['slateblue', 'көгүш-кызгылт'], ['teal', 'жашыл-көк'], ['crimson', 'кочкул кызыл'], ['hotpink', 'ачык кызгылт'], ['gold', 'алтын'], ['seagreen', 'жашыл'], ['royalblue', 'көк'], ['purple', 'кызгылт көк']];
+const TITLES_KY = ['Салам, JavaScript!', 'Менин биринчи сайтым', 'Код күчтүү!', 'Кош келиңиз!', 'Сыйкырдуу барак', 'Мен коддой алам!'];
+const COLLS_KY = [
   { arr: 'fruits', one: 'fruit', title: 'Жемиш себети', items: ['алма', 'өрүк', 'жүзүм', 'алмурут', 'шабдалы', 'кулпунай'] },
   { arr: 'animals', one: 'animal', title: 'Жаныбарлар', items: ['ат', 'төө', 'кой', 'бүркүт', 'илбирс', 'кулжа'] },
   { arr: 'cities', one: 'city', title: 'Шаарлар', items: ['Бишкек', 'Ош', 'Нарын', 'Талас', 'Каракол', 'Баткен'] },
   { arr: 'games', one: 'game', title: 'Улуттук оюндар', items: ['көк бөрү', 'ордо', 'тогуз коргоол', 'кыз куумай', 'эр эңиш'] },
 ];
+const GREET_RU = ['Привет, мир!', 'Доброе утро!', 'Я программист', 'Писать код интересно!', 'Кыргызстан красивый', 'JavaScript классный', 'Сегодня хороший день', 'Я учусь'];
+const TITLES_RU = ['Привет, JavaScript!', 'Мой первый сайт', 'Код — сила!', 'Добро пожаловать!', 'Волшебная страница', 'Я умею кодить!'];
+const COLOR_RU = { 'кызыл': 'красным', 'кызгылт сары': 'оранжевым', 'көгүш-кызгылт': 'сине-фиолетовым', 'жашыл-көк': 'сине-зелёным', 'кочкул кызыл': 'малиновым', 'ачык кызгылт': 'ярко-розовым', 'алтын': 'золотым', 'жашыл': 'зелёным', 'көк': 'синим', 'кызгылт көк': 'фиолетовым' };
+const COLLS_RU = [
+  { arr: 'fruits', one: 'fruit', title: 'Корзина фруктов', items: ['яблоко', 'абрикос', 'виноград', 'груша', 'персик', 'клубника'] },
+  { arr: 'animals', one: 'animal', title: 'Животные', items: ['конь', 'верблюд', 'овца', 'беркут', 'барс', 'архар'] },
+  { arr: 'cities', one: 'city', title: 'Города', items: ['Бишкек', 'Ош', 'Нарын', 'Талас', 'Каракол', 'Баткен'] },
+  { arr: 'games', one: 'game', title: 'Национальные игры', items: ['кок-бору', 'ордо', 'тогуз коргоол', 'кыз куумай', 'эр эниш'] },
+];
+const lp = (ky, ru) => new Proxy([], { get: (_, k) => (LG === 'ru' ? ru() : ky)[k], has: (_, k) => k in ky });
+const GREET = lp(GREET_KY, () => GREET_RU), TITLES = lp(TITLES_KY, () => TITLES_RU), COLLS = lp(COLLS_KY, () => COLLS_RU), COLORS = lp(COLORS_KY, () => COLORS_KY.map(([c, n]) => [c, COLOR_RU[n] || n]));
 const E = s => ({ el: s }), F = s => ({ fn: s });
-const TOPIC_SHORT = ['console', 'let', 'querySelector', 'style', 'click', 'function', 'for', 'массив', 'анимация', 'if / else', 'keydown', 'мини-оюн'];
+const TOPIC_SHORT_KY = ['console', 'let', 'querySelector', 'style', 'click', 'function', 'for', 'массив', 'анимация', 'if / else', 'keydown', 'мини-оюн'];
+const TOPIC_SHORT_RU = ['console', 'let', 'querySelector', 'style', 'click', 'function', 'for', 'массив', 'анимация', 'if / else', 'keydown', 'мини-игра'];
+const TOPIC_SHORT = new Proxy([], { get: (_, k) => (getLang() === 'ru' ? TOPIC_SHORT_RU : TOPIC_SHORT_KY)[k] });
 
 const TEMPLATES = [
 (r) => {
   const [g1, g2] = r.shuffle(GREET.slice()).slice(0, 2);
   const a = r.int(2, 20), b = r.int(2, 12), op = r.pick(['+', '-', '*']), res = op === '+' ? a + b : op === '-' ? a - b : a * b;
   const items = r.shuffle([
-    { c: `console.log('${g1}');`, out: g1, info: `Консолго «${g1}» деген текстти жазат. Тырмакча бул текст экенин билдирет.` },
-    { c: `console.log(${a} ${op} ${b});`, out: String(res), info: `Адегенде ${a} ${op} ${b} эсептелет, анан жыйынтыгы ${res} Консолго чыгат.${op === '*' ? ' * — көбөйтүү белгиси.' : ''}` },
-    { c: `console.log('${g2}');`, out: g2, info: 'Дагы бир текст сабы. Ар бир console.log жаңы сапка жазат.' },
+    { c: `console.log('${g1}');`, out: g1, info: tx(`Консолго «${g1}» деген текстти жазат. Тырмакча бул текст экенин билдирет.`, `Пишет в консоль текст «${g1}». Кавычки показывают, что это текст.`) },
+    { c: `console.log(${a} ${op} ${b});`, out: String(res), info: tx(`Адегенде ${a} ${op} ${b} эсептелет, анан жыйынтыгы ${res} Консолго чыгат.${op === '*' ? ' * — көбөйтүү белгиси.' : ''}`, `Сначала считается ${a} ${op} ${b}, потом результат ${res} выводится в консоль.${op === '*' ? ' * — знак умножения.' : ''}`) },
+    { c: `console.log('${g2}');`, out: g2, info: tx('Дагы бир текст сабы. Ар бир console.log жаңы сапка жазат.', 'Ещё одна строка текста. Каждый console.log пишет с новой строки.') },
   ]);
   return {
-    title: r.pick(['Консолго салам', 'Консоль сүйлөйт', 'Биринчи буйруктар']), goal: 'Консолго үч сапты так ушул ирет менен чыгар.', expect: items.map(i => i.out),
-    concept: '<code>console.log(...)</code> кашаанын ичиндегини Консолго жазат. Текст тырмакчада жазылат: <code>\'Салам\'</code>. Сандар тырмакчасыз жазылат, ошондо JavaScript аларды эсептейт: <code>+</code> кошуу, <code>-</code> кемитүү, <code>*</code> көбөйтүү.',
-    html: '<!-- HTML керек эмес. console.log жазгандын\n     баары Консоль панелине чыгат. -->',
-    stage: '<div class="look"><span class="big">Натыйжа Консолдо чыгат</span><span>Консоль панелин кара</span><span class="down"></span></div>',
+    title: r.pick([tx('Консолго салам', 'Привет консоли'), tx('Консоль сүйлөйт', 'Консоль говорит'), tx('Биринчи буйруктар', 'Первые команды')]), goal: tx('Консолго үч сапты так ушул ирет менен чыгар.', 'Выведи в консоль три строки ровно в этом порядке.'), expect: items.map(i => i.out),
+    concept: tx('<code>console.log(...)</code> кашаанын ичиндегини Консолго жазат. Текст тырмакчада жазылат: <code>\'Салам\'</code>. Сандар тырмакчасыз жазылат, ошондо JavaScript аларды эсептейт: <code>+</code> кошуу, <code>-</code> кемитүү, <code>*</code> көбөйтүү.', '<code>console.log(...)</code> пишет в консоль то, что в скобках. Текст пишут в кавычках: <code>\'Привет\'</code>. Числа пишут без кавычек — тогда JavaScript их считает: <code>+</code> сложение, <code>-</code> вычитание, <code>*</code> умножение.'),
+    html: tx('<!-- HTML керек эмес. console.log жазгандын\n     баары Консоль панелине чыгат. -->', '<!-- HTML не нужен. Всё, что пишет console.log,\n     появится на панели «Консоль». -->'),
+    stage: tx('<div class="look"><span class="big">Натыйжа Консолдо чыгат</span><span>Консоль панелин кара</span><span class="down"></span></div>', '<div class="look"><span class="big">Результат появится в консоли</span><span>Смотри на панель «Консоль»</span><span class="down"></span></div>'),
     lines: items.map(({ c, info }) => ({ c, info })),
     extra: [
-      { c: `console.log(${g1});`, err: 'SyntaxError: missing ) after argument list', why: 'Тырмакча жок! Тырмакчасыз JavaScript сөздөрдү текст эмес, буйрук деп ойлоп, түшүнбөй калат.' },
-      { c: `console.log('${a} ${op} ${b}');`, out: `${a} ${op} ${b}`, why: 'Мисал тырмакчанын ичинде, ошондуктан ал жөн гана текст. Эсептелбейт, ошол бойдон чыгат.' },
-      { c: `Console.log('${g2}');`, err: 'ReferenceError: Console is not defined', why: 'JavaScript чоң жана кичине тамгаларды айырмалайт. console кичине тамга менен жазылат.' },
-      { c: `console.lg('${g1}');`, err: 'TypeError: console.lg is not a function', why: 'Буйруктун аты туура эмес жазылды. Туурасы: log.' },
+      { c: `console.log(${g1});`, err: 'SyntaxError: missing ) after argument list', why: tx('Тырмакча жок! Тырмакчасыз JavaScript сөздөрдү текст эмес, буйрук деп ойлоп, түшүнбөй калат.', 'Нет кавычек! Без кавычек JavaScript считает слова не текстом, а командой, и не понимает их.') },
+      { c: `console.log('${a} ${op} ${b}');`, out: `${a} ${op} ${b}`, why: tx('Мисал тырмакчанын ичинде, ошондуктан ал жөн гана текст. Эсептелбейт, ошол бойдон чыгат.', 'Пример в кавычках, поэтому это просто текст. Он не вычисляется и выводится как есть.') },
+      { c: `Console.log('${g2}');`, err: 'ReferenceError: Console is not defined', why: tx('JavaScript чоң жана кичине тамгаларды айырмалайт. console кичине тамга менен жазылат.', 'JavaScript различает большие и маленькие буквы. console пишется с маленькой.') },
+      { c: `console.lg('${g1}');`, err: 'TypeError: console.lg is not a function', why: tx('Буйруктун аты туура эмес жазылды. Туурасы: log.', 'Имя команды написано неправильно. Правильно: log.') },
     ],
-    hint: 'Консолдогу саптардын ирети «Консолго чыгышы керек» деген жердегидей болушу керек.', learned: ['console.log', "'текст'", '+ - *'],
+    hint: tx('Консолдогу саптардын ирети «Консолго чыгышы керек» деген жердегидей болушу керек.', 'Порядок строк в консоли должен быть как в блоке «В консоль должно вывестись».'), learned: ['console.log', tx("'текст'", "'текст'"), '+ - *'],
     *trace() { for (let i = 0; i < 3; i++) yield { l: i, log: items[i].out }; },
   };
 },
 (r) => {
   const n = r.pick(NAMES), a = r.int(7, 15), inc = r.int(1, 3), age = a + inc;
   return {
-    title: r.pick(['Өзгөрмөлөр', 'Эс тутум кутучалары', 'let менен иштөө']), goal: `Атты жана жашты өзгөрмөлөргө сакта. Жашты ${inc}гө көбөйтүп, сүйлөм кылып Консолго чыгар.`, expect: [`${n} ${age} жашта`],
-    concept: 'Өзгөрмө — аты жазылган кутуча, ичинде маани сакталат. <code>let age = 12;</code> «age кутучасын жасап, ичине 12 сал» дегенди билдирет. <code>age = age + 1</code> маанини өзгөртөт. <code>const</code> кутучасын өзгөртүүгө болбойт. Тексттерди <code>+</code> менен бириктирсе болот.',
-    html: '<!-- HTML жок. «Өзгөрмөлөр» панелин кара:\n     кутучалар ошол жерде пайда болот. -->',
-    stage: '<div class="look"><span class="big">Өзгөрмөлөр менен Консолду кара</span><span class="down"></span></div>',
+    title: r.pick([tx('Өзгөрмөлөр', 'Переменные'), tx('Эс тутум кутучалары', 'Коробки памяти'), tx('let менен иштөө', 'Работа с let')]), goal: tx(`Атты жана жашты өзгөрмөлөргө сакта. Жашты ${inc}гө көбөйтүп, сүйлөм кылып Консолго чыгар.`, `Сохрани имя и возраст в переменные. Увеличь возраст на ${inc} и выведи предложение в консоль.`), expect: [tx(`${n} ${age} жашта`, `${n}: ${age} лет`)],
+    concept: tx('Өзгөрмө — аты жазылган кутуча, ичинде маани сакталат. <code>let age = 12;</code> «age кутучасын жасап, ичине 12 сал» дегенди билдирет. <code>age = age + 1</code> маанини өзгөртөт. <code>const</code> кутучасын өзгөртүүгө болбойт. Тексттерди <code>+</code> менен бириктирсе болот.', 'Переменная — коробка с именем, в ней хранится значение. <code>let age = 12;</code> значит «создай коробку age и положи в неё 12». <code>age = age + 1</code> меняет значение. Коробку <code>const</code> менять нельзя. Тексты можно склеивать через <code>+</code>.'),
+    html: tx('<!-- HTML жок. «Өзгөрмөлөр» панелин кара:\n     кутучалар ошол жерде пайда болот. -->', '<!-- HTML нет. Смотри на панель «Переменные»:\n     там появятся коробки. -->'),
+    stage: tx('<div class="look"><span class="big">Өзгөрмөлөр менен Консолду кара</span><span class="down"></span></div>', '<div class="look"><span class="big">Смотри на переменные и консоль</span><span class="down"></span></div>'),
     lines: [
-      { c: `let name = '${n}';`, info: `name деген кутуча жасап, ичине '${n}' деген текстти салат.`, g: 1 },
-      { c: `let age = ${a};`, info: `age кутучасына ${a} санын салат. let болгондуктан кийин өзгөртсө болот.`, g: 1 },
-      { c: `age = age + ${inc};`, info: `age'тин маанисин алып (${a}), ага ${inc} кошот да, жыйынтыгын (${age}) кайра age'ке салат.` },
-      { c: "console.log(name + ' ' + age + ' жашта');", info: `Бөлүктөрдү бириктирет: '${n}' + ' ' + ${age} + ' жашта'.` },
+      { c: `let name = '${n}';`, info: tx(`name деген кутуча жасап, ичине '${n}' деген текстти салат.`, `Создаёт коробку name и кладёт в неё текст '${n}'.`), g: 1 },
+      { c: `let age = ${a};`, info: tx(`age кутучасына ${a} санын салат. let болгондуктан кийин өзгөртсө болот.`, `Кладёт в коробку age число ${a}. Это let, поэтому потом можно менять.`), g: 1 },
+      { c: `age = age + ${inc};`, info: tx(`age'тин маанисин алып (${a}), ага ${inc} кошот да, жыйынтыгын (${age}) кайра age'ке салат.`, `Берёт значение age (${a}), прибавляет ${inc} и кладёт результат (${age}) обратно в age.`) },
+      { c: tx("console.log(name + ' ' + age + ' жашта');", "console.log(name + ': ' + age + ' лет');"), info: tx(`Бөлүктөрдү бириктирет: '${n}' + ' ' + ${age} + ' жашта'.`, `Склеивает части: '${n}' + ': ' + ${age} + ' лет'.`) },
     ],
     extra: [
-      { c: `const age = ${a};`, err: 'TypeError: Assignment to constant variable.', why: "const кутучанын маанисин өзгөртүүгө болбойт, ал эми биз age'ти өзгөртөбүз. let керек." },
-      { c: "console.log('name' + ' ' + age + ' жашта');", out: `name ${age} жашта`, why: "'name' тырмакчада турат, ошондуктан ал жөн гана «name» деген текст. Өзгөрмөнү тырмакчасыз жаз." },
-      { c: `let age = '${a}';`, out: `${n} ${a}${inc} жашта`, why: `'${a}' тырмакчада, демек ал сан эмес, текст. Текстке ${inc} кошулбайт, улап жазылат: '${a}${inc}'!` },
-      { c: `Let name = '${n}';`, err: "SyntaxError: Unexpected identifier 'name'", why: 'let кичине тамга менен жазылат. JavaScript чоң-кичине тамганы айырмалайт.' },
+      { c: `const age = ${a};`, err: 'TypeError: Assignment to constant variable.', why: tx("const кутучанын маанисин өзгөртүүгө болбойт, ал эми биз age'ти өзгөртөбүз. let керек.", "Значение коробки const менять нельзя, а мы меняем age. Нужен let.") },
+      { c: tx("console.log('name' + ' ' + age + ' жашта');", "console.log('name' + ': ' + age + ' лет');"), out: tx(`name ${age} жашта`, `name: ${age} лет`), why: tx("'name' тырмакчада турат, ошондуктан ал жөн гана «name» деген текст. Өзгөрмөнү тырмакчасыз жаз.", "'name' в кавычках, поэтому это просто текст «name». Переменную пиши без кавычек.") },
+      { c: `let age = '${a}';`, out: tx(`${n} ${a}${inc} жашта`, `${n}: ${a}${inc} лет`), why: tx(`'${a}' тырмакчада, демек ал сан эмес, текст. Текстке ${inc} кошулбайт, улап жазылат: '${a}${inc}'!`, `'${a}' в кавычках, значит это не число, а текст. ${inc} к тексту не прибавляется, а дописывается: '${a}${inc}'!`) },
+      { c: `Let name = '${n}';`, err: "SyntaxError: Unexpected identifier 'name'", why: tx('let кичине тамга менен жазылат. JavaScript чоң-кичине тамганы айырмалайт.', 'let пишется с маленькой буквы. JavaScript различает большие и маленькие буквы.') },
     ],
-    hint: 'Адегенде кутучаларды жаса, анан жашты өзгөрт, эң аягында Консолго чыгар.', learned: ['let', 'const', '=', 'текст + текст'],
-    *trace() { yield { l: 0, v: { name: n } }; yield { l: 1, v: { age: a } }; yield { l: 2, v: { age }, note: `${a} + ${inc} = ${age}. Кутучанын ичи жаңыланды!` }; yield { l: 3, log: `${n} ${age} жашта` }; },
+    hint: tx('Адегенде кутучаларды жаса, анан жашты өзгөрт, эң аягында Консолго чыгар.', 'Сначала создай коробки, потом измени возраст, в самом конце выведи в консоль.'), learned: ['let', 'const', '=', tx('текст + текст', 'текст + текст')],
+    *trace() { yield { l: 0, v: { name: n } }; yield { l: 1, v: { age: a } }; yield { l: 2, v: { age }, note: tx(`${a} + ${inc} = ${age}. Кутучанын ичи жаңыланды!`, `${a} + ${inc} = ${age}. Содержимое коробки обновилось!`) }; yield { l: 3, log: tx(`${n} ${age} жашта`, `${n}: ${age} лет`) }; },
   };
 },
 (r) => {
   const id = r.pick(['title', 'heading', 'hello']), txt = r.pick(TITLES), [col, colK] = r.pick(COLORS);
   return {
-    title: r.pick(['Текстти өзгөрт', 'Аталышты алмаштыр', 'Барак менен сүйлөшүү']), goal: `Аталышты «${txt}» кылып алмаштыр жана түсүн ${colK} кыл.`,
-    concept: `<code>document.querySelector('#${id}')</code> барактан <code>id="${id}"</code> болгон элементти таап берет. Аны өзгөрмөгө сактайбыз. <code>textContent</code> ичиндеги текстти, <code>style.color</code> түсүн өзгөртөт.`,
-    html: `<h1 id="${id}">Салам!</h1>\n<p id="msg">Бул барак JavaScript күтүп турат</p>`,
+    title: r.pick([tx('Текстти өзгөрт', 'Измени текст'), tx('Аталышты алмаштыр', 'Замени заголовок'), tx('Барак менен сүйлөшүү', 'Разговор со страницей')]), goal: tx(`Аталышты «${txt}» кылып алмаштыр жана түсүн ${colK} кыл.`, `Замени заголовок на «${txt}» и сделай его цвет ${colK}.`),
+    concept: tx(`<code>document.querySelector('#${id}')</code> барактан <code>id="${id}"</code> болгон элементти таап берет. Аны өзгөрмөгө сактайбыз. <code>textContent</code> ичиндеги текстти, <code>style.color</code> түсүн өзгөртөт.`, `<code>document.querySelector('#${id}')</code> находит на странице элемент с <code>id="${id}"</code>. Сохраняем его в переменную. <code>textContent</code> меняет текст внутри, <code>style.color</code> — цвет.`),
+    html: tx(`<h1 id="${id}">Салам!</h1>\n<p id="msg">Бул барак JavaScript күтүп турат</p>`, `<h1 id="${id}">Привет!</h1>\n<p id="msg">Эта страница ждёт JavaScript</p>`),
     lines: [
-      { c: `const ${id} = document.querySelector('#${id}');`, info: `id="${id}" болгон элементти таап, ${id} кутучасына сактайт.` },
-      { c: `${id}.textContent = '${txt}';`, info: 'Элементтин ичиндеги текстти алмаштырат.', g: 1 },
-      { c: `${id}.style.color = '${col}';`, info: `Тексттин түсүн ${col} кылат. style аркылуу CSS касиеттери өзгөрөт.`, g: 1 },
+      { c: `const ${id} = document.querySelector('#${id}');`, info: tx(`id="${id}" болгон элементти таап, ${id} кутучасына сактайт.`, `Находит элемент с id="${id}" и сохраняет в коробку ${id}.`) },
+      { c: `${id}.textContent = '${txt}';`, info: tx('Элементтин ичиндеги текстти алмаштырат.', 'Заменяет текст внутри элемента.'), g: 1 },
+      { c: `${id}.style.color = '${col}';`, info: tx(`Тексттин түсүн ${col} кылат. style аркылуу CSS касиеттери өзгөрөт.`, `Делает цвет текста ${col}. Через style меняются CSS-свойства.`), g: 1 },
     ],
     extra: [
-      { c: `${id}.text = '${txt}';`, warn: 'Эч нерсе өзгөргөн жок...', why: 'Элементтин text деген касиети жок. Ката чыкпайт, бирок экранда эч нерсе өзгөрбөйт. Туурасы: textContent.' },
-      { c: `const ${id} = '#${id}';`, err: "TypeError: Cannot set properties of undefined (setting 'color')", why: `Бул жөн гана '#${id}' деген текст, барактагы элемент эмес. querySelector керек.` },
-      { c: `const ${id} = document.querySelector('.${id}');`, err: "TypeError: Cannot set properties of null (setting 'textContent')", why: 'Чекит (.) класс боюнча издейт. id боюнча издөө үчүн # керек. Элемент табылбай, null болуп калды.' },
-      { c: `${id}.textcontent = '${txt}';`, warn: 'Эч нерсе өзгөргөн жок...', why: 'textContent ортосундагы C чоң тамга менен жазылат. Чоң-кичине тамга маанилүү!' },
+      { c: `${id}.text = '${txt}';`, warn: tx('Эч нерсе өзгөргөн жок...', 'Ничего не изменилось...'), why: tx('Элементтин text деген касиети жок. Ката чыкпайт, бирок экранда эч нерсе өзгөрбөйт. Туурасы: textContent.', 'У элемента нет свойства text. Ошибки не будет, но на экране ничего не изменится. Правильно: textContent.') },
+      { c: `const ${id} = '#${id}';`, err: "TypeError: Cannot set properties of undefined (setting 'color')", why: tx(`Бул жөн гана '#${id}' деген текст, барактагы элемент эмес. querySelector керек.`, `Это просто текст '#${id}', а не элемент страницы. Нужен querySelector.`) },
+      { c: `const ${id} = document.querySelector('.${id}');`, err: "TypeError: Cannot set properties of null (setting 'textContent')", why: tx('Чекит (.) класс боюнча издейт. id боюнча издөө үчүн # керек. Элемент табылбай, null болуп калды.', 'Точка (.) ищет по классу. Для поиска по id нужен #. Элемент не нашёлся — получился null.') },
+      { c: `${id}.textcontent = '${txt}';`, warn: tx('Эч нерсе өзгөргөн жок...', 'Ничего не изменилось...'), why: tx('textContent ортосундагы C чоң тамга менен жазылат. Чоң-кичине тамга маанилүү!', 'C в середине textContent пишется с большой буквы. Регистр важен!') },
     ],
-    hint: 'Элементти адегенде табыш керек. Андан кийин гана аны өзгөртсө болот.', learned: ['querySelector', 'textContent', 'style.color'],
+    hint: tx('Элементти адегенде табыш керек. Андан кийин гана аны өзгөртсө болот.', 'Сначала элемент нужно найти. Только потом его можно менять.'), learned: ['querySelector', 'textContent', 'style.color'],
     *trace(S) {
-      yield { l: 0, v: { [id]: E('h1#' + id) }, note: 'Элемент табылды! Өзгөрмөдө эми барактагы h1 турат.' };
+      yield { l: 0, v: { [id]: E('h1#' + id) }, note: tx('Элемент табылды! Өзгөрмөдө эми барактагы h1 турат.', 'Элемент найден! В переменной теперь h1 со страницы.') };
       yield { l: 1, fx: () => { const t = S.q('h1'); t.textContent = txt; S.pop(t); } };
       yield { l: 2, fx: () => { S.q('h1').style.color = col; } };
     },
@@ -409,7 +426,7 @@ const TEMPLATES = [
 },
 ];
 
-let LEARN_ALL = null;
+const LEARN_ALL = {};
 const RENAME = {
   4: { count: ['count', 'clicks', 'total', 'likes', 'score', 'n'] },
   6: { star: ['star', 's', 'dot', 'el'], sky: ['sky', 'space', 'night'] },
@@ -448,7 +465,7 @@ function buildLearn() {
   }
   return out;
 }
-function getLearn(k) { return (LEARN_ALL || (LEARN_ALL = buildLearn()))[k]; }
+function getLearn(k) { LG = getLang() === 'ru' ? 'ru' : 'ky'; return (LEARN_ALL[LG] || (LEARN_ALL[LG] = buildLearn()))[k]; }
 
 
-export { NAMES, GREET, COLORS, TITLES, COLLS, TEMPLATES, TOPIC_SHORT, getLearn, E, F };
+export { NAMES, GREET_KY as GREET, COLORS_KY as COLORS, TITLES_KY as TITLES, COLLS_KY as COLLS, TEMPLATES, TOPIC_SHORT, getLearn, E, F };
