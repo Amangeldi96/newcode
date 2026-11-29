@@ -5,7 +5,7 @@ function swap(str, pairs) { if (typeof str !== 'string') return str; for (const 
 export function applyRu(L, o) {
   if (!o) return L;
   const pairs = Object.entries(o.s || {}).sort((a, b) => b[0].length - a[0].length), S = v => swap(v, pairs);
-  const exs = (arr, ns) => (arr || []).map((e, i) => ({ ...e, c: S(e.c), html: S(e.html), css: S(e.css), n: (ns && ns[i]) ?? e.n,
+  const exs = (arr, ns) => (arr || []).map((e, i) => ({ ...e, c: S(e.c), html: S(e.html), after: S(e.after), css: S(e.css), n: (ns && ns[i]) ?? e.n,
     out: typeof e.out === 'string' ? S(e.out) : (e.out || []).map(x => ({ ...x, t: S(x.t) })),
     steps: e.steps && e.steps.map(st => ({ ...st, v: Object.fromEntries(Object.entries(st.v || {}).map(([k, v]) => [k, S(v)])) })) }));
   const R = { ...L };

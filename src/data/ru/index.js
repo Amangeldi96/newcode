@@ -3,6 +3,7 @@ import { applyRu } from './apply.js';
 import c0 from './course0.js';
 import c1 from './course1.js';
 import c2 from './course2.js';
-const COURSE_RU = [...c0, ...c1, ...c2];
+import c3 from './course3.js';
+const COURSE_RU = [...c0, ...c1, ...c2, ...c3];
 let cache = null;
 export function courseRu(ky) { if (!cache) cache = ky.map((L, i) => applyRu(L, COURSE_RU[i])); return cache; }
