@@ -499,10 +499,9 @@ details.lesson p { margin: 5px 0 0; color: #3b3760; font-weight: 600; font-size:
 #root { min-height: 100%; }
 .home { display: flex; flex-direction: column; gap: 22px; }
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-@media (max-width: 720px) { .tiles { grid-template-columns: 1fr; } }
+
 .tile { padding: 0; text-align: left; cursor: pointer; overflow: hidden; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); color: var(--ink); transition: transform .14s, box-shadow .14s; min-height: 230px; }
-@media (max-width: 1100px) and (min-width: 721px) { .tile { grid-template-columns: 1fr; grid-template-rows: 160px auto; } }
-@media (max-width: 520px) { .tile { grid-template-columns: 1fr; grid-template-rows: 150px auto; } }
+@media (max-width: 1100px) { .tile { grid-template-columns: 1fr; grid-template-rows: 150px auto; min-height: 0; } }
 .tile:hover { transform: translate(-3px, -4px); box-shadow: 7px 8px 0 var(--ink); }
 .tile:focus-visible { outline: 4px solid var(--hc); outline-offset: 4px; }
 .tile-art { position: relative; min-height: 150px; overflow: hidden; border-right: var(--stk); background: color-mix(in srgb, var(--hc) 24%, white); }
@@ -532,3 +531,30 @@ details.lesson p { margin: 5px 0 0; color: #3b3760; font-weight: 600; font-size:
 
 @media (max-width: 1100px) { .tile-art { border-right: 0; border-bottom: var(--stk); } }
 .tile .codeart { font-size: 13px; inset: 14px; }
+
+/* main menu: always two columns, compact on phones */
+@media (max-width: 720px) {
+  .tiles { gap: 12px; }
+  .tile { grid-template-rows: 104px auto; border-radius: 14px; box-shadow: 3px 3px 0 var(--ink); }
+  .tile-art { min-height: 0; }
+  .tile-body { padding: 10px 10px 12px; gap: 5px; }
+  .tile-body h3 { font-size: 17px; }
+  .tile-body p { font-size: 12px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .tile .htag { font-size: 9.5px; padding: 0 7px; }
+  .tile .hfoot { font-size: 11px; gap: 6px; flex-wrap: wrap; }
+  .tile .hbar { flex-basis: 100%; height: 8px; }
+  .tile .codeart { font-size: 9.5px; inset: 8px; line-height: 1.55; }
+  .tile .wordart { inset: 6px; gap: 4px; }
+  .tile .wordart span { font-size: 10px; padding: 1px 5px; box-shadow: 2px 2px 0 var(--ink); border-width: 2px; }
+  .tile .tagart { font-size: 9.5px; }
+  .tile .tagart span { padding: 4px 6px; }
+  .tile .quizart { gap: 5px; } .tile .quizart span { font-size: 11px; padding: 3px 7px; box-shadow: 2px 2px 0 var(--ink); }
+  .tile .cs-a, .tile .cs-b { width: 46px; height: 46px; }
+  .hhero { padding: 16px; }
+  .hhero h1 { font-size: 30px; }
+  .hhero .guide { display: none; }
+}
+@media (max-width: 520px) {
+  .logo b { font-size: 17px; white-space: nowrap; } .logo small { display: none; } .logo .mk { width: 32px; height: 32px; font-size: 12px; }
+  .topbar .crumb { display: none; }
+}
