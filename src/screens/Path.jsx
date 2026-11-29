@@ -110,7 +110,7 @@ function Session({ track, ni, task, unitReview }) {
   const p = useProgress(), [lang] = useLang(), nodes = nodesOf(track), node = nodes[ni], key = PKIND[track];
   const have = p.stars[key][ni] || 0, counts = unitReview == null && task === have && have < TASKS;
   const [seed] = useState(() => (have >= TASKS || task < have) ? Math.floor(Math.random() * 1e6) : ni * 13 + task + 1);
-  const base = useMemo(() => buildSession(node, task, seed), [node, task, seed]);
+  const base = useMemo(() => buildSession(node, task, seed, lang), [node, task, seed, lang]);
   const [queue, setQueue] = useState(base), [k, setK] = useState(0), [ans, setAns] = useState(null), [fb, setFb] = useState(null);
   const [right, setRight] = useState(0), [tries, setTries] = useState(0), [combo, setCombo] = useState(0), [comboShow, setComboShow] = useState(0), [end, setEnd] = useState(null);
   const t0 = useRef(Date.now()), retried = useRef(new Set());
