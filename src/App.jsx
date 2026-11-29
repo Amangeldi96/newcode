@@ -1,4 +1,4 @@
-import { useEffect, useState, lazy, Suspense } from 'react';
+import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { ProgressProvider, TipProvider, useProgress, sumStars, BotFace } from './components/ui.jsx';
 import { IHome, IGym, ILessons, IShield, IFlame, IGem, IStar, ICheck } from './components/Icons.jsx';
@@ -71,6 +71,8 @@ function Shell() {
   const p = useProgress(), [lang, t] = useLang();
   useEffect(() => { const f = () => { setRoute(parse(location.hash)); window.scrollTo({ top: 0 }); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   useEffect(() => onTrack(() => setRoute(r => [...r])), []);
+  const hdr = useRef(null);
+  useEffect(() => { const el = hdr.current; if (!el) return; const set = () => document.documentElement.style.setProperty('--tbh', el.offsetHeight + 'px'); set(); const ro = new ResizeObserver(set); ro.observe(el); return () => ro.disconnect(); });
   useEffect(() => { if (p.celeb) { sfx.win(); confetti(); setTimeout(confetti, 600); } }, [p.celeb]);
   const parent = parentOf(route);
   const crumb = route.length ? (TITLES[route[0]] ? t(TITLES[route[0]]) : '') + (route[0] === 'drill' ? (route[1] === 'wd' ? ' · HTML/CSS' : ' · JavaScript') : '') + (route[route.length - 1] && /^\d+$/.test(route[route.length - 1]) ? ` · ${+route[route.length - 1] + 1}` : '') : '';
@@ -99,7 +101,7 @@ function Shell() {
     <div className={'app v2' + (immersive ? ' immersive' : '') + (wide ? ' wide' : ' narrowc')}>
       {!immersive && <aside className="sidenav"><button className="brand" onClick={() => go('')}><BotFace mood="happy" size={40} /><b>Код Устаканасы</b></button><NavItems route={route} t={t} p={p} /></aside>}
       <div className="maincol">
-        {!immersive && <header className="topbar2"><StatBar />{!isTabRoot && parent !== null && <div className="backrow"><button className="backbtn" onClick={() => go(parent)} aria-label={t('back')}>←</button><b>{crumb}</b></div>}</header>}
+        {!immersive && <header className="topbar2" ref={hdr}><StatBar />{!isTabRoot && parent !== null && <div className="backrow"><button className="backbtn" onClick={() => go(parent)} aria-label={t('back')}>←</button><b>{crumb}</b></div>}</header>}
         <main className="screen" key={route.join('/')}>
           <Suspense fallback={<div className="loading"><BotFace mood="think" size={60} /></div>}>{screen}</Suspense>
         </main>

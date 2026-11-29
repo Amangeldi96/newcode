@@ -973,3 +973,10 @@ body:has(.v2) { background: #fff; background-image: none; }
 .prow:has(.ppop) { z-index: 30; }
 .tmenu-back { z-index: 90; }
 .prow:has(.pstart) { margin-top: 26px; }
+/* robot game on phones: the board stays pinned under the header, the code scrolls underneath */
+@media (max-width: 700px) {
+  .rgame .rleft { display: contents; }
+  .rgame .scene.g3d, .rgame .scene.g3d.tall { position: sticky; top: var(--tbh, 106px); z-index: 15; height: min(42vh, calc((100vw - 28px) * var(--ar, 1))) !important; min-height: 210px; box-shadow: 0 10px 14px -8px rgba(31, 27, 61, .25); margin: 0 -2px; }
+  .rgame .scene.g3d.tall { height: min(48vh, calc((100vw - 28px) * var(--ar, 1))) !important; }
+  .rgame { gap: 10px; }
+}
