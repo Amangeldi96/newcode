@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useProgress, sumStars } from '../components/ui.jsx';
 import { useLang, setLang, L } from '../lib/i18n.js';
 import { BADGES, AVATARS, GOAL_XP, dayKey, addDays, bestStreak } from '../lib/game.js';
-import { onCloud, googleSignIn } from '../lib/cloud.js';
+import { onCloud, myAccount, nickOk, nickTaken, createAccount } from '../lib/cloud.js';
+import { go } from '../App.jsx';
 import { sfx } from '../lib/sound.js';
 import COURSE from '../data/course.json';
 import { WEB } from '../data/web.js';
@@ -20,7 +21,9 @@ export default function Profile() {
   useEffect(() => onCloud(setCl), []);
   const r = p.rank, pct = r.next ? (p.xp - r.xp) / (r.next.xp - r.xp) * 100 : 100;
   const sec = [['t_js', Object.keys(p.done.js).length, COURSE.length], ['t_web', Object.keys(p.done.web).length, WEB.length], ['t_jsd', sumStars(p.stars.jsd), 750], ['t_wd', sumStars(p.stars.wd), 750], ['t_prac', sumStars(p.stars.prac), 750], ['t_css', sumStars(p.stars.cssg), 750], ['t_puzzle', sumStars(p.stars.learn), 750], ['t_robot', sumStars(p.stars.grid), 750]];
-  const google = async () => { setGErr(null); try { const res = await googleSignIn(); if (res.switched) await p.pullAndMerge(); sfx.win(); } catch (e) { setGErr(e.code || e.message); } };
+  const acc = myAccount(), [nk, setNk] = useState(''), [yr, setYr] = useState(''), [show, setShow] = useState(false);
+  const saveAcc = async () => { setGErr(null); if (!nickOk(nk)) { setGErr(t('w_nickBad')); return; } if (!/^\d{4}$/.test(yr)) { setGErr(t('w_yearBad')); return; }
+    try { if (await nickTaken(nk)) { setGErr(t('w_nickTaken')); return; } await createAccount({ nick: nk, year: yr, name: p.profile.name, avatar: p.profile.avatar }); p.setProfile({ year: +yr }); sfx.win(); setShow(false); } catch (e) { setGErr(e.code === 'taken' ? t('w_nickTaken') : t('w_offline')); } };
   return (
     <div className="lview prof">
       <div className="sticker profhead">
@@ -41,8 +44,8 @@ export default function Profile() {
         <div className="setrow"><span>{t('p_lang')}</span><div className="seg">{[['ky', 'Кыргызча'], ['ru', 'Русский']].map(([k, n]) => <button key={k} aria-pressed={lang === k} onClick={() => { setLang(k); p.setProfile({ lang: k }); }}>{n}</button>)}</div></div>
         <div className="setrow"><span>{t('p_goal')}</span><div className="seg">{[5, 10, 20].map(g => <button key={g} aria-pressed={(p.profile?.goal || 10) === g} onClick={() => p.setProfile({ goal: g })}>{t('goal_' + g)} · {GOAL_XP[g]} XP</button>)}</div></div>
         <div className="setrow col"><span>{t('p_cloud')}</span><div className={'cloud ' + cl.state}>{cl.state === 'ok' ? t('c_ok') : cl.state === 'off' ? t('c_off') : t('c_wait')}{cl.state === 'off' && cl.error && <code className="errcode">{cl.error}</code>}</div>
-          {cl.email ? <small>{t('c_googleOk', { e: cl.email })}</small> : <button className="btn small" onClick={google}>G · {t('c_google')}</button>}{gErr && <code className="errcode">{gErr}</code>}</div>
-        <div className="setrow"><span /><button className="btn small danger" onClick={() => { if (confirm(t('p_resetQ'))) p.reset(); }}>{t('p_reset')}</button></div>
+          {acc ? <small>🔐 {t('p_nick')}: <b>@{acc.nick}</b></small> : show ? <div className="saveacc"><small>{t('p_saveAccSub')}</small><input className="winput sm" placeholder={t('w_nickPh')} value={nk} onChange={e => setNk(e.target.value.replace(/\s/g, ''))} /><input className="winput sm" inputMode="numeric" maxLength={4} placeholder={t('w_yearPh')} value={yr} onChange={e => setYr(e.target.value.replace(/\D/g, ''))} /><button className="btn small mint" onClick={saveAcc}>{t('p_save')}</button></div> : <button className="btn small grape" onClick={() => setShow(true)}>🔐 {t('p_saveAcc')}</button>}{gErr && <code className="errcode">{gErr}</code>}</div>
+        <div className="setrow"><button className="btn small" onClick={() => { if (confirm(t('p_logoutQ'))) { p.logout(); go(''); } }}>🚪 {t('p_logout')}</button><button className="btn small danger" onClick={() => { if (confirm(t('p_resetQ'))) p.reset(); }}>{t('p_reset')}</button></div>
       </div>
     </div>
   );

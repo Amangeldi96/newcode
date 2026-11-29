@@ -1034,3 +1034,22 @@ button:focus:not(:focus-visible) { outline: none; }
 .refrow { border: 2px solid var(--line); border-left: 6px solid var(--rc); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
 .rr-h { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; } .rr-h code { font-size: 16px; font-weight: 800; } .rr-h small { color: var(--muted); font-weight: 800; }
 .refrow p { margin: 0; } .refrow pre { margin: 0; font-size: 13px; white-space: pre-wrap; }
+/* registration v2 */
+.btn.wide { width: 100%; }
+.langpick { margin-bottom: 6px; }
+.nickbox, .yearbox { display: flex; flex-direction: column; gap: 6px; }
+.nickin { display: flex; align-items: center; gap: 6px; border: 2px solid var(--line); border-radius: 14px; background: #f7f7f7; padding: 0 14px; transition: border-color .15s; }
+.nickin span { font: 900 22px var(--font-body); color: var(--muted); } .nickin input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font: 800 22px var(--font-body); padding: 12px 0; color: var(--ink); }
+.nickin i { font-style: normal; font-weight: 900; font-size: 20px; }
+.nickin.free { border-color: #58cc02; background: #f1ffe6; } .nickin.free i { color: #58a700; }
+.nickin.taken, .nickin.bad { border-color: #ff4b4b; background: #fff0f0; animation: shake .35s; } .nickin.taken i, .nickin.bad i { color: #ea2b2b; }
+.nickmsg { font-weight: 800; color: var(--muted); } .nickmsg.taken, .nickmsg.bad { color: #ea2b2b; } .nickmsg.free { color: #58a700; } .nickmsg.offline { color: #c27400; }
+.winput.year { font-size: 30px; letter-spacing: .2em; text-align: center; } .winput.bad { border-color: #ff4b4b !important; background: #fff0f0; }
+.remember { border: 2px dashed #84d8ff; background: #f2fbff; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.rm-h { font: 900 18px var(--font-body); } .rm-row { display: flex; justify-content: space-between; gap: 10px; font-weight: 800; } .rm-row b { font: 900 18px var(--font-code); color: #1899d6; } .remember small { color: var(--muted); font-weight: 700; }
+.youcard { display: flex; gap: 14px; align-items: center; border: 2px solid var(--line); border-radius: 18px; padding: 14px 16px; box-shadow: 0 4px 0 var(--line); animation: pop .3s ease; }
+.youcard.small { box-shadow: none; padding: 8px 12px; } .yc-av { font-size: 44px; width: 64px; height: 64px; display: grid; place-items: center; background: #fff3d1; border-radius: 18px; flex: none; }
+.youcard.small .yc-av { font-size: 28px; width: 44px; height: 44px; } .youcard b { display: block; font: 900 20px var(--font-body); } .youcard small { display: block; color: var(--muted); font-weight: 800; } .yc-path { color: #1899d6 !important; }
+.yesno { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.werr { margin: 0; color: #ea2b2b; font-weight: 800; }
+.saveacc { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 360px; }

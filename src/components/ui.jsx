@@ -3,7 +3,7 @@ import { store } from '../lib/store.js';
 import { tokenize, explainAt, esc } from '../lib/code.js';
 import { webTokens, webExplain } from '../lib/webcode.js';
 import { dayKey, addDays, calcXp, rankOf, streakOf, applyFreeze, badgeState, BADGES, GOAL_XP, XP_STAR, XP_LESSON, XP_REVIEW, XP_DAILY, BOX_DAYS } from '../lib/game.js';
-import { startCloud, pushPublic, pushProgress, pullProgress } from '../lib/cloud.js';
+import { startCloud, pushPublic, pushProgress, pullProgress, signOutLocal } from '../lib/cloud.js';
 import { tr, L, useLang } from '../lib/i18n.js';
 
 /* ---------- progress + gamification (saved in the browser, backed up to Firebase) ---------- */
@@ -57,13 +57,16 @@ export function ProgressProvider({ children }) {
     prev.current = { rank: rank.i, today, xp };
     if (p.profile) {
       pushProgress({ stars: p.stars, done: p.done, bonus: p.bonus, g: p.g, profile: p.profile });
-      pushPublic({ name: p.profile.name, avatar: p.profile.avatar, why: p.profile.why || '', level: p.profile.level || '', lang, xp, rank: rank.i, streak, stars: Object.values(p.stars).reduce((a, o) => a + sumStars(o), 0), lessons: Object.keys(p.done.js).length + Object.keys(p.done.web).length });
+      const nd = o => Object.values(o || {}).filter(v => v >= 4).length;
+      pushPublic({ path: `JS ${nd(p.stars.pj)}/14 · HTML/CSS ${nd(p.stars.pw)}/13 · 📖 ${nd(p.stars.pr)}/236`, name: p.profile.name, avatar: p.profile.avatar, why: p.profile.why || '', level: p.profile.level || '', lang, xp, rank: rank.i, streak, stars: Object.values(p.stars).reduce((a, o) => a + sumStars(o), 0), lessons: Object.keys(p.done.js).length + Object.keys(p.done.web).length });
     }
   }, [p, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   // restore from the cloud on start (merge: nothing is ever lost)
   const pullAndMerge = useCallback(async () => { const r = await pullProgress(); if (r) setP(o => mergeAll(o, r)); }, []);
   useEffect(() => { startCloud().then(uid => uid && pullAndMerge()); }, [pullAndMerge]);
-  const value = { ...p, give, markDone, addBonus, setProfile, addReview, reviewed, claimDaily, reset, pullAndMerge, xp, rank, streak, today, goalXp, toasts, celeb, closeCeleb: () => setCeleb(null) };
+  const adopt = useCallback(data => setP(o => { const blank = { stars: Object.fromEntries(KINDS.map(k => [k, {}])), done: { js: {}, web: {} }, bonus: 0, g: { ...G0 }, profile: null }; const m = mergeAll(blank, data); return { ...m, profile: data?.profile || o.profile }; }), []);
+  const logout = useCallback(() => { signOutLocal(); setP({ stars: Object.fromEntries(KINDS.map(k => [k, {}])), done: { js: {}, web: {} }, bonus: 0, g: { ...G0 }, profile: null }); }, []);
+  const value = { ...p, adopt, logout, give, markDone, addBonus, setProfile, addReview, reviewed, claimDaily, reset, pullAndMerge, xp, rank, streak, today, goalXp, toasts, celeb, closeCeleb: () => setCeleb(null) };
   return <ProgressCtx.Provider value={value}>{children}</ProgressCtx.Provider>;
 }
 export const useProgress = () => useContext(ProgressCtx);
