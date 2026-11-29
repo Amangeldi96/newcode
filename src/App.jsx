@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, lazy, Suspense } from 'react';
+import { Flag } from './components/Flag.jsx';
 import { createPortal } from 'react-dom';
 import { ProgressProvider, TipProvider, useProgress, sumStars, BotFace } from './components/ui.jsx';
 import { IHome, IGym, ILessons, IShield, IFlame, IGem, IStar, ICheck } from './components/Icons.jsx';
@@ -50,7 +51,7 @@ function TrackMenu({ onClose }) {
     <div className="tm-h">{t('myCourses')}</div>
     {[['js', '⚡', 'JavaScript'], ['web', '🌐', 'HTML & CSS'], ['ref', '📖', t('t_ref')]].map(([k, ic, nm]) => <button key={k} className={'tm-it' + (cur === k ? ' on' : '')} onClick={() => { setTrack(k); onClose(); go(''); }}><span className="tm-ic">{ic}</span><b>{nm}</b>{cur === k && <ICheck size={20} fill="#22c993" />}</button>)}
     <div className="tm-h">{t('p_lang')}</div>
-    {[['ky', '🇰🇬', 'Кыргызча'], ['ru', '🇷🇺', 'Русский']].map(([k, fl, nm]) => <button key={k} className={'tm-it' + (lang === k ? ' on' : '')} onClick={() => { setLang(k); p.setProfile({ lang: k }); onClose(); }}><span className="tm-ic">{fl}</span><b>{nm}</b>{lang === k && <ICheck size={20} fill="#22c993" />}</button>)}
+    {[['ky', 'ky', 'Кыргызча'], ['ru', 'ru', 'Русский']].map(([k, fl, nm]) => <button key={k} className={'tm-it' + (lang === k ? ' on' : '')} onClick={() => { setLang(k); p.setProfile({ lang: k }); onClose(); }}><span className="tm-ic"><Flag code={fl} /></span><b>{nm}</b>{lang === k && <ICheck size={20} fill="#22c993" />}</button>)}
   </div></div>;
 }
 export function StatBar() {

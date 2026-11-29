@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Flag } from '../components/Flag.jsx';
 import { BotFace, useProgress } from '../components/ui.jsx';
 import { useLang, setLang, L } from '../lib/i18n.js';
 import { AVATARS, GOAL_XP, RANKS } from '../lib/game.js';
@@ -94,7 +95,7 @@ export default function Welcome() {
         <div className="whead"><BotFace mood={mode === null || (mode === 'new' && step === 6) ? 'happy' : 'think'} size={74} /><div><h1>{head[0]}</h1>{head[1] && <p>{head[1]}</p>}</div></div>
         <div className="wbody" key={(mode || '') + step}>
           {mode === null && <>
-            <div className="wopts two langpick">{[['ky', '🇰🇬', 'Кыргызча'], ['ru', '🇷🇺', 'Русский']].map(([k, fl, nm]) => <button key={k} className={'wopt' + (lang === k ? ' on' : '')} onClick={() => { setLang(k); sfx.tick(); }}><span className="ic">{fl}</span><b>{nm}</b></button>)}</div>
+            <div className="wopts two langpick">{[['ky', 'ky', 'Кыргызча'], ['ru', 'ru', 'Русский']].map(([k, fl, nm]) => <button key={k} className={'wopt' + (lang === k ? ' on' : '')} onClick={() => { setLang(k); sfx.tick(); }}><span className="ic"><Flag code={fl} size={34} /></span><b>{nm}</b></button>)}</div>
             <button className="btn mint big wide" onClick={() => { setMode('new'); setStep(0); sfx.place(); }}>{t('w_first')}</button>
             <button className="btn big wide" onClick={() => { setMode('old'); setStep(0); sfx.place(); }}>{t('w_played')}</button>
             {pk && <><div className="orline"><span>{t('pk_or')}</span></div><button className="btn big wide facebtn" disabled={busy} onClick={faceLogin}><FaceIcon /> {busy ? '…' : t('pk_login')}</button></>}

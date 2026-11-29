@@ -1149,3 +1149,4 @@ pre .tg { color: #ff8fb8; } pre .at { color: var(--t-num); } pre .av { color: va
   .tiles2 { grid-template-columns: repeat(3, 1fr); } .tile2 .tile-art { height: 190px; }
   .reflist { grid-template-columns: repeat(3, 1fr); }
 }
+.flag { border-radius: 4px; box-shadow: 0 0 0 1px rgba(0,0,0,.12); display: block; }
