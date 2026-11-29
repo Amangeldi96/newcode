@@ -1,6 +1,11 @@
 import { useEffect, useState, lazy, Suspense } from 'react';
-import { ProgressProvider, TipProvider, useProgress, sumStars } from './components/ui.jsx';
-import { audio, setSound, sfx, confetti } from './lib/sound.js';
+import { createPortal } from 'react-dom';
+import { ProgressProvider, TipProvider, useProgress, sumStars, BotFace } from './components/ui.jsx';
+import { IHome, IGym, ILessons, IShield, IFlame, IGem, IStar, ICheck } from './components/Icons.jsx';
+import { getTrack, setTrack, onTrack } from './lib/track.js';
+import SidePanel from './components/SidePanel.jsx';
+import Lessons from './screens/Lessons.jsx';
+import { sfx, confetti } from './lib/sound.js';
 import Home from './screens/Home.jsx';
 const Course = lazy(() => import('./screens/Course.jsx'));
 const Web = lazy(() => import('./screens/Web.jsx'));
@@ -18,27 +23,64 @@ import { useLang, setLang } from './lib/i18n.js';
 
 const parse = h => h.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
 export const go = path => { location.hash = '#/' + path; };
-const TITLES = { js: 't_js', web: 't_web', drill: 't_drill', prac: 't_prac', css: 't_css', puzzle: 't_puzzle', robot: 't_robot', rating: 't_rating', path: 't_path', me: 't_me', review: 't_review' };
+const TITLES = { hub: 'nav_practice', lessons: 'nav_lessons', js: 't_js', web: 't_web', drill: 't_drill', prac: 't_prac', css: 't_css', puzzle: 't_puzzle', robot: 't_robot', rating: 't_rating', path: 't_path', me: 't_me', review: 't_review' };
 function parentOf(r) {
   if (!r.length) return null;
   if (r[0] === 'path') return r.length > 2 ? `path/${r[1]}` : '';
-  if (r[0] === 'drill') return r.length > 2 ? `drill/${r[1]}` : r[1] === 'wd' ? 'web' : 'js';
+  if (['js', 'web'].includes(r[0])) return r.length > 1 ? r[0] : 'lessons';
+  if (['prac', 'css', 'puzzle', 'robot', 'review'].includes(r[0])) return r.length > 1 ? r[0] : 'hub';
+  if (r[0] === 'drill') return r.length > 2 ? `drill/${r[1]}` : 'hub';
   return r.length > 1 ? r[0] : '';
 }
 
+const TABS = [
+  { id: 'learn', to: '', ic: IHome, k: 'nav_learn', match: r => !r.length || (r[0] === 'path' && r.length <= 2) },
+  { id: 'hub', to: 'hub', ic: IGym, k: 'nav_practice', match: r => ['hub', 'drill', 'prac', 'css', 'puzzle', 'robot', 'review'].includes(r[0]) },
+  { id: 'lessons', to: 'lessons', ic: ILessons, k: 'nav_lessons', match: r => ['lessons', 'js', 'web'].includes(r[0]) },
+  { id: 'rating', to: 'rating', ic: IShield, k: 'nav_rating', match: r => r[0] === 'rating' },
+  { id: 'me', to: 'me', ic: null, k: 'nav_me', match: r => r[0] === 'me' },
+];
+function TrackMenu({ onClose }) {
+  const p = useProgress(), [lang, t] = useLang(), cur = getTrack(p);
+  return <div className="tmenu-back" onClick={onClose}><div className="tmenu" onClick={e => e.stopPropagation()}>
+    <div className="tm-h">{t('myCourses')}</div>
+    {[['js', '⚡', 'JavaScript'], ['web', '🌐', 'HTML & CSS']].map(([k, ic, nm]) => <button key={k} className={'tm-it' + (cur === k ? ' on' : '')} onClick={() => { setTrack(k); onClose(); go(''); }}><span className="tm-ic">{ic}</span><b>{nm}</b>{cur === k && <ICheck size={20} fill="#22c993" />}</button>)}
+    <div className="tm-h">{t('p_lang')}</div>
+    {[['ky', '🇰🇬', 'Кыргызча'], ['ru', '🇷🇺', 'Русский']].map(([k, fl, nm]) => <button key={k} className={'tm-it' + (lang === k ? ' on' : '')} onClick={() => { setLang(k); p.setProfile({ lang: k }); onClose(); }}><span className="tm-ic">{fl}</span><b>{nm}</b>{lang === k && <ICheck size={20} fill="#22c993" />}</button>)}
+  </div></div>;
+}
+export function StatBar() {
+  const p = useProgress(), [lang, t] = useLang(), [menu, setMenu] = useState(false), tr = getTrack(p);
+  useEffect(() => { const f = () => setMenu(false); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  const total = Object.values(p.stars).reduce((a, o) => a + sumStars(o), 0);
+  return <>
+    <div className="statbar">
+      <button className="sb-course" onClick={() => setMenu(true)} aria-label={t('myCourses')}><span>{tr === 'js' ? '⚡' : '🌐'}</span><small>{lang === 'ru' ? 'RU' : 'KG'}</small></button>
+      <button className={'sb-stat' + (p.streak ? ' fire' : '')} onClick={() => go('me')} title={t('p_streak')}><IFlame on={p.streak > 0} size={26} /><b>{p.streak}</b></button>
+      <button className="sb-stat gem" onClick={() => go('rating')} title="XP"><IGem size={24} /><b>{p.xp}</b></button>
+      <button className="sb-stat star" onClick={() => go('hub')} title={t('allStars')}><IStar size={26} fill="#ffc93c" stroke="#f0a800" /><b>{total}</b></button>
+    </div>
+    {menu && createPortal(<div className="v2"><TrackMenu onClose={() => setMenu(false)} /></div>, document.body)}
+  </>;
+}
+function NavItems({ route, t, p }) {
+  return TABS.map(tb => { const on = tb.match(route), Ic = tb.ic; return <button key={tb.id} className={'nav-it' + (on ? ' on' : '')} onClick={() => go(tb.to)} aria-label={t(tb.k)}><span className="nav-ic">{Ic ? <Ic size={30} /> : <span className="nav-av">{p.profile.avatar}</span>}</span><span className="nav-l">{t(tb.k)}</span></button>; });
+}
 function Shell() {
   const [route, setRoute] = useState(() => parse(location.hash));
-  const [snd, setSnd] = useState(audio.on);
   const p = useProgress(), [lang, t] = useLang();
   useEffect(() => { const f = () => { setRoute(parse(location.hash)); window.scrollTo({ top: 0 }); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  useEffect(() => onTrack(() => setRoute(r => [...r])), []);
   useEffect(() => { if (p.celeb) { sfx.win(); confetti(); setTimeout(confetti, 600); } }, [p.celeb]);
-  const total = Object.values(p.stars).reduce((a, o) => a + sumStars(o), 0);
   const parent = parentOf(route);
   const crumb = route.length ? (TITLES[route[0]] ? t(TITLES[route[0]]) : '') + (route[0] === 'drill' ? (route[1] === 'wd' ? ' · HTML/CSS' : ' · JavaScript') : '') + (route[route.length - 1] && /^\d+$/.test(route[route.length - 1]) ? ` · ${+route[route.length - 1] + 1}` : '') : '';
   const [a, b] = route;
   const n = route.length > (a === 'drill' ? 2 : 1) ? +route[route.length - 1] : null;
-  let screen;
-  if (!a) screen = <Home />;
+  let screen, wide = true;
+  if (!a) { screen = <Path route={['path', getTrack(p)]} />; wide = false; }
+  else if (a === 'path') { screen = <Path route={route} />; wide = false; }
+  else if (a === 'hub') screen = <Home />;
+  else if (a === 'lessons') screen = <Lessons />;
   else if (a === 'js') screen = <Course lesson={n} />;
   else if (a === 'web') screen = <Web lesson={n} />;
   else if (a === 'drill') screen = <Drill kind={b === 'wd' ? 'wd' : 'jsd'} level={n} />;
@@ -49,27 +91,21 @@ function Shell() {
   else if (a === 'rating') screen = <Rating />;
   else if (a === 'me') screen = <Profile />;
   else if (a === 'review') screen = <Review />;
-  else if (a === 'path') screen = <Path route={route} />;
-  else screen = <Home />;
+  else { screen = <Path route={['path', getTrack(p)]} />; wide = false; }
   const immersive = a === 'path' && route.length >= 4;
-  if (!p.profile) return <div className="app"><main className="screen"><Welcome /></main></div>;
+  const isTabRoot = TABS.some(tb => tb.to === route.join('/')) || (a === 'path' && route.length <= 2);
+  if (!p.profile) return <div className="app v2 solo"><main className="screen"><Welcome /></main></div>;
   return (
-    <div className={'app' + (immersive ? ' immersive' : '')}>
-      {!immersive && <header className="topbar">
-        <button className="logo" onClick={() => go('')} aria-label={t('home')}><span className="mk">{'{ }'}</span><span><b>Код Устаканасы</b><small>{t('appSub')}</small></span></button>
-        {parent !== null && <button className="btn small back" onClick={() => go(parent)}>{t('back')}</button>}
-        <div className="crumb">{crumb}</div>
-        <div className="tb-right">
-          <button className={'pill flamepill' + (p.streak ? ' on' : '')} onClick={() => go('me')} title={t('p_streak')}>🔥 {p.streak}</button>
-          <button className="pill" onClick={() => go('rating')} title={t('rating')}><span className="s">★</span>{total}</button>
-          <button className="btn small langbtn" onClick={() => { const l = lang === 'ky' ? 'ru' : 'ky'; setLang(l); p.setProfile({ lang: l }); }} aria-label="Тил / Язык">{lang === 'ky' ? 'KG' : 'RU'}</button>
-          <button className="btn small sndbtn" onClick={() => { setSound(!snd); setSnd(!snd); }} aria-label={t('sound')}>{snd ? '🔊' : '🔇'}</button>
-          <button className="tbav" onClick={() => go('me')} aria-label={t('profile')}>{p.profile.avatar}</button>
-        </div>
-      </header>}
-      <main className="screen" key={route.join('/')}>
-        <Suspense fallback={<div className="loading">{t('loading')}</div>}>{screen}</Suspense>
-      </main>
+    <div className={'app v2' + (immersive ? ' immersive' : '') + (wide ? ' wide' : ' narrowc')}>
+      {!immersive && <aside className="sidenav"><button className="brand" onClick={() => go('')}><BotFace mood="happy" size={40} /><b>Код Устаканасы</b></button><NavItems route={route} t={t} p={p} /></aside>}
+      <div className="maincol">
+        {!immersive && <header className="topbar2"><StatBar />{!isTabRoot && parent !== null && <div className="backrow"><button className="backbtn" onClick={() => go(parent)} aria-label={t('back')}>←</button><b>{crumb}</b></div>}</header>}
+        <main className="screen" key={route.join('/')}>
+          <Suspense fallback={<div className="loading"><BotFace mood="think" size={60} /></div>}>{screen}</Suspense>
+        </main>
+      </div>
+      {!immersive && !wide && <aside className="rightcol"><SidePanel /></aside>}
+      {!immersive && <nav className="bottomnav"><NavItems route={route} t={t} p={p} /></nav>}
       {p.celeb && <div className="celeb" onClick={p.closeCeleb}><div className="celeb-box sticker" onClick={e => e.stopPropagation()}><div className="celeb-rays" /><div className="celeb-ic">{p.celeb.ic}</div><h2>{p.celeb.title}</h2><p className="celeb-t">{p.celeb.text}</p>{p.celeb.sub && <small>{p.celeb.sub}</small>}<button className="btn mint big" autoFocus onClick={p.closeCeleb}>{t('great')}</button></div></div>}
       <div className="toasts" aria-live="polite">{p.toasts.map(x => <div key={x.id} className={'toast' + (x.small ? ' small' : '')}><span className="ic">{x.ic}</span><span><b>{x.title}</b>{x.text && <small>{x.text}</small>}</span></div>)}</div>
     </div>

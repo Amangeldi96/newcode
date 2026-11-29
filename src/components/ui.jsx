@@ -19,7 +19,7 @@ function mergeAll(a, b) {
   if (!b) return a;
   const rv = [...a.g.review]; (b.g?.review || []).forEach(r => { if (!rv.some(x => x.kind === r.kind && x.i === r.i)) rv.push(r); });
   return { stars: Object.fromEntries(KINDS.map(k => [k, maxMap(a.stars[k], b.stars?.[k])])), done: { js: { ...b.done?.js, ...a.done.js }, web: { ...b.done?.web, ...a.done.web } }, bonus: Math.max(a.bonus, b.bonus || 0),
-    g: { ...a.g, days: maxMap(a.g.days, b.g?.days), badges: { ...b.g?.badges, ...a.g.badges }, dailyDone: { ...b.g?.dailyDone, ...a.g.dailyDone }, review: rv, reviewsDone: Math.max(a.g.reviewsDone, b.g?.reviewsDone || 0), freezes: Math.max(a.g.freezes, b.g?.freezes || 0) },
+    g: { ...a.g, days: maxMap(a.g.days, b.g?.days), badges: { ...b.g?.badges, ...a.g.badges }, dailyDone: { ...b.g?.dailyDone, ...a.g.dailyDone }, review: rv, reviewsDone: Math.max(a.g.reviewsDone, b.g?.reviewsDone || 0), chests: { ...b.g?.chests, ...a.g.chests }, trophies: { ...b.g?.trophies, ...a.g.trophies }, freezes: Math.max(a.g.freezes, b.g?.freezes || 0) },
     profile: a.profile || b.profile || null };
 }
 const addDayXp = (g, n) => { if (n <= 0) return g; const k = dayKey(), cur = g.days[k] === 'f' ? 0 : g.days[k] || 0, days = { ...g.days, [k]: cur + n }; let freezes = g.freezes; if (!cur) { const st = streakOf(days); if (st > 0 && st % 7 === 0) freezes = Math.min(2, freezes + 1); } return { ...g, days, freezes }; };

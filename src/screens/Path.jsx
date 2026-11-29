@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { TRACKS, TASKS, TASK_NAMES, nodesOf, buildSession, runJs, checkWrite, norm } from '../data/path.js';
 import { useProgress, BotFace, Shadow } from '../components/ui.jsx';
 import CodeArea from '../components/CodeArea.jsx';
-import { useLang, L } from '../lib/i18n.js';
+import { useLang, L, tr } from '../lib/i18n.js';
+import { rng } from '../lib/rng.js';
+import { dayKey } from '../lib/game.js';
+import { IStar, ICheck, IChest, ITrophy, IGuide } from '../components/Icons.jsx';
 import { hl, hlHtml } from '../lib/code.js';
 import { sfx, confetti } from '../lib/sound.js';
 import { explainError } from '../lib/errors.js';
@@ -86,9 +89,9 @@ function Write({ st, ans, setAns, locked, lang }) {
 }
 
 /* ---------------- session player ---------------- */
-function Session({ track, ni, task }) {
+function Session({ track, ni, task, unitReview }) {
   const p = useProgress(), [lang] = useLang(), nodes = nodesOf(track), node = nodes[ni], key = PKIND[track];
-  const have = p.stars[key][ni] || 0, counts = task === have && have < TASKS;
+  const have = p.stars[key][ni] || 0, counts = unitReview == null && task === have && have < TASKS;
   const [seed] = useState(() => (have >= TASKS || task < have) ? Math.floor(Math.random() * 1e6) : ni * 13 + task + 1);
   const base = useMemo(() => buildSession(node, task, seed), [node, task, seed]);
   const [queue, setQueue] = useState(base), [k, setK] = useState(0), [ans, setAns] = useState(null), [fb, setFb] = useState(null);
@@ -118,8 +121,10 @@ function Session({ track, ni, task }) {
     const nodeDone = counts && task + 1 === TASKS;
     if (counts) p.give(key, ni, task + 1);
     if (acc === 100 && counts) p.addBonus(5);
+    if (!counts && unitReview == null) p.addBonus(5);
+    let ub = 0; if (unitReview != null) { const id = `${track}${unitReview}`; ub = (p.g.trophies || {})[id] ? 5 : 30; p.addBonus(ub, g => ({ ...g, trophies: { ...(g.trophies || {}), [id]: dayKey() } })); }
     sfx.win(); confetti(); if (nodeDone) setTimeout(confetti, 500);
-    setEnd({ acc, secs, nodeDone, xp: (counts ? 10 : 0) + (acc === 100 && counts ? 5 : 0) });
+    setEnd({ acc, secs, nodeDone, xp: (counts ? 10 : 0) + (acc === 100 && counts ? 5 : 0) + (!counts && unitReview == null ? 5 : 0) + ub });
   };
   if (end) return <EndScreen end={end} node={node} track={track} ni={ni} task={task} counts={counts} lang={lang} nodes={nodes} />;
   const canCheck = st.t === 'demo' || (st.t === 'match' ? ans === 'ok' : st.t === 'build' || st.t === 'order' ? ans && ans.length > 0 : !!(ans && String(ans).trim()));
@@ -171,61 +176,80 @@ function EndScreen({ end, node, track, ni, task, counts, lang, nodes }) {
 }
 
 /* ---------------- path map ---------------- */
-const OFF = [0, 1, 1.6, 1, 0, -1, -1.6, -1];
+const OFF = [0, 44, 70, 44, 0, -44, -70, -44];
+const shade = c => `color-mix(in srgb, ${c} 72%, #000)`;
+function Ring({ p, c }) { const R = 46, L = 2 * Math.PI * R; return <svg className="pring" viewBox="0 0 104 104"><circle cx="52" cy="52" r={R} fill="none" stroke="#e5e5e5" strokeWidth="9" /><circle cx="52" cy="52" r={R} fill="none" stroke={c} strokeWidth="9" strokeLinecap="round" strokeDasharray={`${L * p} ${L}`} transform="rotate(-90 52 52)" /></svg>; }
+function Guidebook({ unit, topics, onClose, lang }) {
+  return <div className="gb-back" onClick={onClose}><div className="gb" onClick={e => e.stopPropagation()} style={{ '--uc': unit.c }}>
+    <div className="gb-h"><div><small>{tr('guidebook')}</small><h2>{L(unit, lang)}</h2></div><button className="xbtn" onClick={onClose} aria-label="close">✕</button></div>
+    {topics.map(tp => { const it = tp.item(rng(7)); return <section key={tp.id} className="gb-sec"><h3>{tp.ic} {L(tp, lang)}</h3><p>{it.explain}</p><div className="lbl-sm">{tr('example')}</div>{tp.kind === 'css' && <Code src={it.html} kind="html" />}<Code src={it.code} kind={tp.kind === 'html' ? 'html' : 'js'} /><div className="lbl-sm">{tr('keyIdeas')}</div><div className="gb-pairs">{tp.pairs.map(([a, b]) => <div key={a}><code>{a}</code><span>{b}</span></div>)}</div></section>; })}
+  </div></div>;
+}
 function PathMap({ track, focus }) {
   const p = useProgress(), [lang] = useLang(), T0 = TRACKS[track], nodes = nodesOf(track), key = PKIND[track];
   const starsOf = i => p.stars[key][i] || 0;
   let cur = nodes.findIndex((_, i) => starsOf(i) < TASKS); if (cur < 0) cur = nodes.length;
-  const [open, setOpen] = useState(null);
+  const [open, setOpen] = useState(null), [guide, setGuide] = useState(null), [opening, setOpening] = useState(null);
   const curRef = useRef(null);
-  useEffect(() => { setTimeout(() => curRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 150); }, [track]);
+  useEffect(() => { const f = e => { if (!e.target.closest('.pnode, .ppop')) setOpen(null); }; addEventListener('pointerdown', f); return () => removeEventListener('pointerdown', f); }, []);
+  useEffect(() => { setTimeout(() => curRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 200); }, [track]);
+  const chests = p.g.chests || {}, trophies = p.g.trophies || {};
   let gi = 0;
   return (
-    <div className="pathwrap">
-      <div className="ptabs">{Object.entries(TRACKS).map(([k, v]) => <button key={k} aria-pressed={k === track} onClick={() => go(`path/${k}`)}>{k === 'js' ? '⚡' : '🌐'} {L(v, lang)}</button>)}</div>
+    <div className="path2">
       {T0.units.map((u, ui) => {
-        const ids = u.ids, first = gi, unitDone = ids.every((_, j) => starsOf(first + j) >= TASKS), unitOpen = first <= cur;
-        const el = (
-          <section key={ui} className={'unit' + (unitOpen ? '' : ' locked')} style={{ '--uc': u.c }}>
-            <div className="ubanner"><div><small>{tt(lang, 'unit')} {ui + 1}</small><h3>{L(u, lang)}</h3><span>{ids.filter((_, j) => starsOf(first + j) >= TASKS).length} / {ids.length} {unitDone ? '🏆' : ''}</span></div><span className="uic">{nodes[first].ic}</span></div>
-            <div className="nodes">
-              {ids.map((_, j) => {
-                const i = first + j, nd = nodes[i], s = starsOf(i), done = s >= TASKS, locked = i > cur, isCur = i === cur, off = OFF[(i) % OFF.length];
-                return (
-                  <div key={nd.id} className="nrow" style={{ '--off': off }}>
-                    {isCur && j % 2 === 1 && <div className="sidebot" style={{ '--side': off > 0 ? -1 : 1 }}><BotFace mood="happy" size={64} /></div>}
-                    <div className="nwrap" ref={isCur ? curRef : null}>
-                      {isCur && <div className="startbub">{s ? tt(lang, 'taskOf', { a: s + 1, b: TASKS }) : tt(lang, 'start')}</div>}
-                      <button className={'node' + (done ? ' done' : '') + (locked ? ' locked' : '') + (isCur ? ' cur' : '') + (focus === i ? ' focus' : '')} style={{ '--p': s / TASKS * 100 }} onClick={() => { setOpen(open === i ? null : i); sfx.tick(); }} aria-label={L(nd, lang)}>
-                        <span className="nring" /><span className="face">{locked ? '🔒' : done ? '✓' : nd.ic}</span>
+        const first = gi, ids = u.ids, unitDone = ids.every((_, j) => starsOf(first + j) >= TASKS), unitOpen = first <= cur, color = u.c;
+        // sequence: topics, a chest after the 2nd topic, the unit trophy at the end
+        const seq = []; ids.forEach((_, j) => { seq.push({ t: 'topic', i: first + j }); if (j === 1 && ids.length > 2) seq.push({ t: 'chest', id: `${track}${ui}`, after: first + j }); }); seq.push({ t: 'trophy', id: `${track}${ui}` });
+        gi += ids.length;
+        return (
+          <section key={ui} className={'punit' + (unitOpen ? '' : ' locked')} style={{ '--uc': color, '--ud': shade(color) }}>
+            <div className="pbanner"><div className="pb-t"><small>{tr('unitN', { n: ui + 1 })}</small><h2>{L(u, lang)}</h2></div><button className="pb-guide" onClick={() => setGuide(ui)} aria-label={tr('guidebook')}><IGuide size={30} ink={shade(color)} /></button></div>
+            <div className="pnodes">
+              {seq.map((it, si) => {
+                const off = OFF[si % OFF.length], mascot = si === 1;
+                if (it.t === 'topic') {
+                  const i = it.i, nd = nodes[i], s = starsOf(i), done = s >= TASKS, locked = i > cur, isCur = i === cur;
+                  return <div key={si} className="prow" style={{ '--off': off + 'px' }}>
+                    {mascot && <div className={'pmascot' + (unitOpen ? '' : ' gray')} style={{ '--side': off >= 0 ? -1 : 1 }}><BotFace mood={unitOpen ? 'happy' : 'idle'} size={110} /></div>}
+                    <div className="pslot" ref={isCur ? curRef : null}>
+                      {isCur && <><Ring p={s / TASKS} c={color} /><div className="pstart">{s ? tr('lessonOf', { a: s + 1, b: TASKS }).toUpperCase() : tt(lang, 'start')}</div></>}
+                      <button className={'pnode' + (done ? ' done' : '') + (locked ? ' locked' : '') + (isCur ? ' cur' : '') + (focus === i ? ' focus' : '')} onClick={() => { setOpen(open === si + ':' + ui ? null : si + ':' + ui); sfx.tick(); }} aria-label={L(nd, lang)}>
+                        {locked ? <IStar size={34} fill="#cfcfcf" /> : done ? <ICheck size={34} /> : <IStar size={36} />}
                       </button>
-                      <div className="nstars">{Array.from({ length: TASKS }, (_, x) => <span key={x} className={x < s ? 'on' : ''}>★</span>)}</div>
-                      <div className="nname">{L(nd, lang)}</div>
-                      {open === i && <div className="npop" onClick={e => e.stopPropagation()}>
+                      {open === si + ':' + ui && <div className={'ppop' + (locked ? ' gray' : '')}>
                         <b>{nd.ic} {L(nd, lang)}</b>
-                        {locked ? <p>{tt(lang, 'locked')}</p> : <>
-                          <p>{done ? L(TASK_NAMES[3], lang) + ' ✓' : `${tt(lang, 'task')} ${s + 1}/${TASKS}: ${L(TASK_NAMES[s], lang)}`}</p>
-                          <div className="tlist">{TASK_NAMES.map((tn, x) => <span key={x} className={x < s ? 'on' : x === s ? 'now' : ''}>{x < s ? '★' : x + 1} {L(tn, lang)}</span>)}</div>
-                          <button className="btn mint" onClick={() => go(`path/${track}/${i}/${done ? Math.floor(Math.random() * TASKS) : s}`)}>{done ? tt(lang, 'practice') : `${tt(lang, 'start')} +10 XP`}</button>
-                        </>}
+                        <small>{locked ? tr('lockedNode') : done ? `${L(TASK_NAMES[3], lang)} ✓` : tr('lessonOf', { a: s + 1, b: TASKS }) + ' · ' + L(TASK_NAMES[s], lang)}</small>
+                        {!locked && <button className="pp-btn" onClick={() => go(`path/${track}/${i}/${done ? Math.floor(Math.random() * TASKS) : s}`)}>{done ? tr('practiceXp', { n: 5 }) : tr('startXp', { n: 10 })}</button>}
                       </div>}
                     </div>
-                  </div>
-                );
+                  </div>;
+                }
+                if (it.t === 'chest') {
+                  const ready = it.after < cur, got = chests[it.id];
+                  return <div key={si} className="prow" style={{ '--off': off + 'px' }}><div className="pslot"><button className={'pchest' + (ready && !got ? ' ready' : '') + (opening === it.id ? ' opening' : '')} disabled={!ready || got} onClick={() => { setOpening(it.id); sfx.coin(); setTimeout(() => { p.addBonus(20, g => ({ ...g, chests: { ...(g.chests || {}), [it.id]: dayKey() } })); setOpening(null); confetti(); }, 700); }} aria-label={tr('chest')}><IChest state={got ? 'open' : ready ? 'ready' : 'locked'} size={80} /></button>{ready && !got && <div className="pstart small">{tr('chestOpen')}</div>}</div></div>;
+                }
+                const ready = unitDone, got = trophies[it.id];
+                return <div key={si} className="prow" style={{ '--off': off + 'px' }}><div className="pslot">
+                  <button className={'pnode trophy' + (ready ? '' : ' locked') + (got ? ' done' : '')} onClick={() => { setOpen(open === si + ':' + ui ? null : si + ':' + ui); sfx.tick(); }} aria-label={tr('trophy')}><ITrophy size={40} fill={ready ? '#ffc93c' : '#cfcfcf'} dark={ready ? '#e0a400' : '#b5b5b5'} /></button>
+                  {open === si + ':' + ui && <div className={'ppop' + (ready ? '' : ' gray')}><b>🏆 {tr('trophy')}</b><small>{ready ? tr('trophySub') : tr('lockedNode')}</small>{ready && <button className="pp-btn" onClick={() => go(`path/${track}/u${ui}/3`)}>{tr('startXp', { n: got ? 5 : 30 })}</button>}</div>}
+                </div></div>;
               })}
             </div>
           </section>
         );
-        gi += ids.length; return el;
       })}
-      <div className="pathend">🏁</div>
+      {guide != null && <Guidebook unit={T0.units[guide]} topics={T0.units[guide].ids.map(id => T0.topics.find(x => x.id === id))} onClose={() => setGuide(null)} lang={lang} />}
     </div>
   );
 }
 export default function Path({ route }) {
   const [, track = 'js', ni, task] = route;
-  const tr = TRACKS[track] ? track : 'js';
+  const trk = TRACKS[track] ? track : 'js';
   const focus = +(new URLSearchParams(location.hash.split('?')[1] || '').get('n') ?? -1);
-  if (ni != null && task != null) return <Session key={location.hash} track={tr} ni={+ni} task={+task} />;
-  return <PathMap track={tr} focus={focus} />;
+  if (ni != null && task != null) {
+    if (String(ni).startsWith('u')) { const ui = +String(ni).slice(1), ids = TRACKS[trk].units[ui].ids, nodes = nodesOf(trk), pickI = nodes.findIndex(n => n.id === ids[Math.floor(Math.random() * ids.length)]); return <Session key={location.hash} track={trk} ni={pickI} task={3} unitReview={ui} />; }
+    return <Session key={location.hash} track={trk} ni={+ni} task={+task} />;
+  }
+  return <PathMap track={trk} focus={focus} />;
 }
