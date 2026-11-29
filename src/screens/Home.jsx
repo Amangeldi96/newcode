@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { BotFace, useProgress, sumStars } from '../components/ui.jsx';
-import { drawScene, drawBot } from '../lib/robotDraw.js';
+import { drawBoard, drawTopBot, BOTC } from '../lib/gridDraw.js';
 import { hl } from '../lib/code.js';
 import { go } from '../App.jsx';
 import COURSE from '../data/course.json';
@@ -9,17 +9,20 @@ import { WEB } from '../data/web.js';
 function RobotArt() {
   const cv = useRef(null);
   useEffect(() => {
-    const L = { cols: [{ h: 1 }, { h: 1 }, { h: 1 }, { h: 0 }, { h: 1 }, { h: 1, it: 'gem' }, { h: 2 }, { h: 2 }, { h: 1 }, { h: 1, it: 'spike' }, { h: 1 }, { h: 1 }, { h: 1, it: 'flag' }, { h: 1 }], mirror: false };
+    const rows = ['....B..', '.C..#P.', '..D....', '#...BG.'];
+    const S = { floors: [rows.map(r => r.split(''))] }, goals = [{ f: 0, x: 5, y: 3, bot: 0 }];
+    // path: (0,0) → right 3 → down 2 (pick at 2,2? path passes) → right ... simple loop of waypoints
+    const pts = [[0, 0, 1], [3, 0, 2], [3, 2, 3], [2, 2, 2], [2, 3, 1], [3, 3, 0], [3, 2, 1], [5, 2, 2], [5, 3, 2]];
     let raf;
     const f = () => {
       const c = cv.current; if (!c) return;
       const r = c.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
       if (c.width !== Math.round(r.width * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
-      const ctx = c.getContext('2d'), t = performance.now() / 1000, geo = drawScene(ctx, c.width, c.height, L, t, {});
-      const x = 1 + ((t * .5) % 1) * 11; let y = x >= 6 && x < 7.5 ? 2 : 1, jy = 0;
-      for (const [a, b, h0, h1] of [[2, 4, 1, 1], [5, 6, 1, 2], [8, 10, 1, 1]]) if (x > a && x < b) { const p = (x - a) / (b - a); y = h0 + (h1 - h0) * p; jy = Math.sin(p * Math.PI) * 1.1; }
-      if (x >= 7.5 && x < 8) y = 2 - (x - 7.5) * 2;
-      drawBot(ctx, geo.ox + (x + .5) * geo.ts, geo.topY(y + jy), geo.ts * 1.05, 1, 'happy', t);
+      const ctx = c.getContext('2d'), t = performance.now() / 1000, geo = drawBoard(ctx, c.width, c.height, S, goals, t, { dpr, top: 0 });
+      const seg = (t * .9) % (pts.length - 1), k = Math.floor(seg), q = seg - k, A = pts[k], B = pts[k + 1];
+      const x = A[0] + (B[0] - A[0]) * q, y = A[1] + (B[1] - A[1]) * q, d = Math.abs(B[0] - A[0]) + Math.abs(B[1] - A[1]) ? (B[0] > A[0] ? 1 : B[0] < A[0] ? 3 : B[1] > A[1] ? 2 : 0) : A[2];
+      const b = geo.boards[0];
+      drawTopBot(ctx, b.ox + (x + .5) * geo.ts, b.oy + (y + .5) * geo.ts, geo.ts, (d - 1) * Math.PI / 2, BOTC[0], 'happy', t, k >= 4, null);
       raf = requestAnimationFrame(f);
     };
     raf = requestAnimationFrame(f); return () => cancelAnimationFrame(raf);
@@ -34,7 +37,7 @@ const ART = {
   wd: <div className="quizart"><span>#id</span><span className="ok">.class</span><span>tag</span></div>,
   prac: code("function square(n) {\n  return n * n;\n}\n// ✓ square(4) → 16"),
   css: <div className="cssart"><div className="cs-a" /><div className="cs-b" /></div>,
-  puzzle: code("while (!robot.atFlag()) {\n  if (robot.pitAhead()) {\n    robot.jump();\n  }\n}"),
+  puzzle: code("for (let i = 0; i < 3; i++) {\n  total += i;\n}\nconsole.log(total);"),
   robot: <RobotArt />,
 };
 export default function Home() {
@@ -49,7 +52,7 @@ export default function Home() {
     { id: 'prac', to: 'prac', c: '#22c993', tag: '250 тапшырма', t: 'JS практикум', d: 'Кодду өзүң жазасың: программа аны иштетип, текшерип берет.', v: st('prac'), max: 750, unit: '★' },
     { id: 'css', to: 'css', c: '#3db8ff', tag: '250 деңгээл', t: 'CSS оюну', d: 'Үлгүдөгүдөй кылып стилде. Кодуң узун болсо, аны кантип кыскартууну көрсөтөт.', v: st('cssg'), max: 750, unit: '★' },
     { id: 'puzzle', to: 'puzzle', c: '#6c4dff', tag: '250 деңгээл', t: 'Код тизүү', d: 'Аралаш код бөлүктөрүн туура иретке тизип, программанын кантип иштээрин көр.', v: st('learn'), max: 750, unit: '★' },
-    { id: 'robot', to: 'robot', c: '#ff5468', tag: '250 деңгээл', t: 'Робот оюну', d: '14 түрдүү табышмак: тепкич, кристалл, рычаг, for, function, while, if.', v: st('robot'), max: 750, unit: '★' },
+    { id: 'robot', to: 'robot', c: '#ff5468', tag: '250 деңгээл', t: 'Робот оюну', d: 'Шахмат тактасы: бурулуштар, тоскоолдуктар, флешка → компьютер, эки кабат, эки робот, лабиринт.', v: st('grid'), max: 750, unit: '★' },
   ];
   return (
     <div className="home">

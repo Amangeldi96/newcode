@@ -4,7 +4,7 @@ import { tokenize, explainAt, esc } from '../lib/code.js';
 import { webTokens, webExplain } from '../lib/webcode.js';
 
 /* ---------- progress (stars + finished lessons), saved in the browser ---------- */
-const KINDS = ['learn', 'robot', 'jsd', 'wd', 'prac', 'cssg'];
+const KINDS = ['learn', 'grid', 'jsd', 'wd', 'prac', 'cssg'];
 const ProgressCtx = createContext(null);
 export function ProgressProvider({ children }) {
   const [p, setP] = useState(() => ({ stars: Object.fromEntries(KINDS.map(k => [k, store.get('stars:' + k, {})])), done: { js: store.get('done:js', {}), web: store.get('done:web', {}) } }));
