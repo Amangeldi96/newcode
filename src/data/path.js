@@ -4,6 +4,8 @@
 import { rng } from '../lib/rng.js';
 import REFLIST from './refList.js';
 import { refDesc } from './refKy.js';
+import { refDescRu } from './refRu.js';
+import { getLang } from '../lib/i18n.js';
 
 const P = (r, a) => r.pick(a);
 /* the language tasks are generated in (set by buildSession) */
@@ -298,7 +300,11 @@ const SEC = {
   jsm: { ky: 'JS методдор', ru: 'JS методы', ic: '🧰', c: '#1cb0f6', kind: 'js' }, api: { ky: 'Браузер API', ru: 'Браузерные API', ic: '🖥️', c: '#14a373', kind: 'js' },
 };
 const CATRU = { 'Документ': 'Документ', 'Структура': 'Структура', 'Блоктор': 'Блоки', 'Текст': 'Текст', 'Медиа': 'Медиа', 'Таблица': 'Таблица', 'Форма': 'Формы', 'Интерактивдүү': 'Интерактив', 'Скрипт': 'Скрипты', 'Өзгөртүү': 'Правки', 'Түс жана фон': 'Цвет и фон', 'Өлчөм жана аралык': 'Размеры и отступы', 'Чек жана эффект': 'Рамки и эффекты', 'Flex жана Grid': 'Flex и Grid', 'Жайгашуу': 'Позиционирование', 'Кыймыл': 'Анимация', 'Башка': 'Другое', 'Кошумча CSS касиети': 'Доп. свойства' };
-const ALL = REFLIST.map(([sec, name, cat]) => { const r = refDesc(sec, name); return { sec, name, cat, d: r.d, ex: r.ex }; });
+/* d / ex follow the site language (Russian texts are built on first use) */
+const ALL = REFLIST.map(([sec, name, cat]) => {
+  const r = refDesc(sec, name); let rr = null; const ru = () => rr || (rr = refDescRu(sec, name, r));
+  return { sec, name, cat, get d() { return getLang() === 'ru' ? ru().d : r.d; }, get ex() { return getLang() === 'ru' ? ru().ex : r.ex; } };
+});
 const BYSEC = {}; ALL.forEach(e => (BYSEC[e.sec] = BYSEC[e.sec] || []).push(e));
 function refGroups() {
   const groups = [];
@@ -318,7 +324,7 @@ refGroups().forEach((g, gi) => {
   chunks.forEach((entries, ci) => {
     const id = `r${gi}-${ci}`;
     const nm = entries.slice(0, 3).map(e => e.name).join(', ') + (entries.length > 3 ? ' …' : '');
-    REF_TOPICS.push({ id, ic: S.ic, ky: nm, ru: nm, kind: 'ref', sec: g.sec, entries, item: () => ({ code: entries[0].ex, explain: entries[0].d }), pairs: entries.map(e => [e.name, e.d]), quiz: [] });
+    REF_TOPICS.push({ id, ic: S.ic, ky: nm, ru: nm, kind: 'ref', sec: g.sec, entries, item: () => ({ code: entries[0].ex, explain: entries[0].d }), get pairs() { return entries.map(e => [e.name, e.d]); }, quiz: [] });
     ids.push(id);
   });
   const lab = g.label ? ` · ${g.label}` : '', labRu = g.label ? ` · ${CATRU[g.label] || g.label}` : '';
