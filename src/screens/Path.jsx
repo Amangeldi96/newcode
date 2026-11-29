@@ -47,14 +47,14 @@ function Build({ st, ans, setAns, locked, lang }) {
   const used = new Set((ans || []).map(x => x.i)), put = (ans || []);
   return <div className="st-build">
     <div className="buildline">{put.length ? put.map((x, k) => <button key={x.i} disabled={locked} className="chip code" onClick={() => { setAns(put.filter((_, j) => j !== k)); sfx.back(); }}>{x.x}</button>) : <span className="ph">{tt(lang, 'tapBelow')}</span>}</div>
-    <div className="chips bank">{st.bank.map(x => <button key={x.i} disabled={locked || used.has(x.i)} className={'chip code' + (used.has(x.i) ? ' ghost' : '')} onClick={() => { setAns([...put, x]); sfx.place(); }}>{x.x}</button>)}</div>
+    <div className="chips bank">{st.bank.map(x => <button key={x.i} disabled={locked || used.has(x.i)} className={'chip code' + (used.has(x.i) ? ' used' : '')} onClick={() => { setAns([...put, x]); sfx.place(); }}>{x.x}</button>)}</div>
   </div>;
 }
 function Order({ st, ans, setAns, locked }) {
   const put = ans || [], used = new Set(put.map(x => x.i));
   return <div className="st-order">
     <div className="orderbox">{put.map((x, k) => <button key={x.i} disabled={locked} className="oline" onClick={() => { setAns(put.filter((_, j) => j !== k)); sfx.back(); }}><span>{k + 1}</span><code dangerouslySetInnerHTML={{ __html: hl(x.l) }} /></button>)}{put.length < st.lines.length && <div className="oline ph">…</div>}</div>
-    <div className="orderbank">{st.lines.map(x => <button key={x.i} disabled={locked || used.has(x.i)} className={'oline' + (used.has(x.i) ? ' ghost' : '')} onClick={() => { setAns([...put, x]); sfx.place(); }}><code dangerouslySetInnerHTML={{ __html: hl(x.l) }} /></button>)}</div>
+    <div className="orderbank">{st.lines.map(x => <button key={x.i} disabled={locked || used.has(x.i)} className={'oline' + (used.has(x.i) ? ' used' : '')} onClick={() => { setAns([...put, x]); sfx.place(); }}><code dangerouslySetInnerHTML={{ __html: hl(x.l) }} /></button>)}</div>
   </div>;
 }
 function Mcq({ st, ans, setAns, locked, lang }) {

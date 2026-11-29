@@ -1182,3 +1182,21 @@ pre .tg { color: #ff8fb8; } pre .at { color: var(--t-num); } pre .av { color: va
 .pnode { --sh: 8px; margin-top: 0; }
 .pring { left: 50%; top: calc(50% + var(--sh, 8px) / 2); transform: translate(-50%, -50%); }
 @media (min-width: 1024px) { .pnode { --sh: 9px; } .pring { top: calc(50% + 4.5px); } }
+/* lesson chips on touch screens: no stuck grey states, used chips leave a clean dashed slot in place */
+.chip, .oline, .mopt, .mt, .pnode, .btn, .sb-menu, .nav-it { -webkit-tap-highlight-color: transparent; -webkit-appearance: none; appearance: none; outline: none; }
+.chip:disabled, .oline:disabled, .mopt:disabled, .mt:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
+.v2 .chip.used, .chip.used { background: transparent !important; color: transparent !important; -webkit-text-fill-color: transparent; border: 2px dashed #e2e2e2 !important; box-shadow: none !important; transform: none !important; pointer-events: none; transition: none; }
+.chip.used .kn { visibility: hidden; }
+.v2 .oline.used, .oline.used { opacity: 1; background: transparent !important; color: transparent !important; -webkit-text-fill-color: transparent; border: 2px dashed #e2e2e2 !important; box-shadow: none !important; transform: none !important; pointer-events: none; }
+.oline.used * { visibility: hidden; }
+/* :active press only while pressing; hover styles only for real mice */
+@media (hover: none) { .chip:hover, .mopt:hover, .mt:hover, .planit:hover, .mini:hover, .tile2:hover, .pnode:hover { transform: none; } }
+.chip:focus:not(:focus-visible), .mopt:focus:not(:focus-visible), .mt:focus:not(:focus-visible), .oline:focus:not(:focus-visible) { outline: none; }
+/* phones: iOS zooms into any field with text smaller than 16px — keep every field at 16px+ so the screen never jumps */
+@media (max-width: 900px), (pointer: coarse) {
+  input, textarea, select, .winput, .typein, .codearea, .sbx, .pwrite, .play textarea, .nickin input, .refsearch { font-size: 16px !important; }
+  .winput.year { font-size: 26px !important; }
+  .nickin input { font-size: 20px !important; }
+}
+
+.chip.used, .oline.used { position: static !important; }
