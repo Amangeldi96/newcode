@@ -106,92 +106,92 @@ const TEMPLATES = [
 (r) => {
   const [col, colK] = r.pick(COLORS), rad = r.pick(['50%', '50%', '28px']), size = r.int(11, 15) * 10;
   return {
-    title: r.pick(['Стиль менен сыйкыр', 'Чарчыны өзгөрт', 'CSS JavaScript аркылуу']), goal: `Чарчыны ${colK} кыл, бурчтарын ${rad === '50%' ? 'тегерект' : 'жумшарт'} жана ${size}px чоңдукка жеткир.`,
-    concept: "Ар бир элементтин <code>style</code> касиети бар. Ал CSS менен бирдей, бир гана айырма бар: дефистин ордуна чоң тамга жазылат: <code>border-radius</code> → <code>borderRadius</code>. Өлчөмдөр текст катары жазылат: <code>'140px'</code>.",
+    title: r.pick([tx('Стиль менен сыйкыр', 'Волшебство стилей'), tx('Чарчыны өзгөрт', 'Измени квадрат'), tx('CSS JavaScript аркылуу', 'CSS через JavaScript')]), goal: tx(`Чарчыны ${colK} кыл, бурчтарын ${rad === '50%' ? 'тегерект' : 'жумшарт'} жана ${size}px чоңдукка жеткир.`, `Сделай квадрат ${colK}, ${rad === '50%' ? 'скругли углы до круга' : 'смягчи углы'} и доведи размер до ${size}px.`),
+    concept: tx("Ар бир элементтин <code>style</code> касиети бар. Ал CSS менен бирдей, бир гана айырма бар: дефистин ордуна чоң тамга жазылат: <code>border-radius</code> → <code>borderRadius</code>. Өлчөмдөр текст катары жазылат: <code>'140px'</code>.", "У каждого элемента есть свойство <code>style</code>. Оно как CSS, с одной разницей: вместо дефиса пишут большую букву: <code>border-radius</code> → <code>borderRadius</code>. Размеры пишут текстом: <code>'140px'</code>."),
     html: '<div id="box">\n  <div class="face"><i></i></div>\n</div>',
     lines: [
-      { c: "const box = document.querySelector('#box');", info: 'Чарчыны таап, box кутучасына сактайт.' },
-      { c: `box.style.background = '${col}';`, info: `Фонун ${colK} кылат.`, g: 1 },
-      { c: `box.style.borderRadius = '${rad}';`, info: rad === '50%' ? 'Бурчтарын 50% тегеректейт, чарчы тегерекке айланат.' : 'Бурчтарын 28 пикселге тегеректейт.', g: 1 },
-      { c: `box.style.width = '${size}px';`, info: `Туурасын ${size} пиксел кылат.`, g: 1 },
-      { c: `box.style.height = '${size}px';`, info: `Бийиктигин ${size} пиксел кылат.`, g: 1 },
+      { c: "const box = document.querySelector('#box');", info: tx('Чарчыны таап, box кутучасына сактайт.', 'Находит квадрат и сохраняет в коробку box.') },
+      { c: `box.style.background = '${col}';`, info: tx(`Фонун ${colK} кылат.`, `Делает фон ${colK}.`), g: 1 },
+      { c: `box.style.borderRadius = '${rad}';`, info: rad === '50%' ? tx('Бурчтарын 50% тегеректейт, чарчы тегерекке айланат.', 'Скругляет углы на 50% — квадрат становится кругом.') : tx('Бурчтарын 28 пикселге тегеректейт.', 'Скругляет углы на 28 пикселей.'), g: 1 },
+      { c: `box.style.width = '${size}px';`, info: tx(`Туурасын ${size} пиксел кылат.`, `Делает ширину ${size} пикселей.`), g: 1 },
+      { c: `box.style.height = '${size}px';`, info: tx(`Бийиктигин ${size} пиксел кылат.`, `Делает высоту ${size} пикселей.`), g: 1 },
     ],
     extra: [
-      { c: `box.style.border-radius = '${rad}';`, err: 'SyntaxError: Invalid left-hand side in assignment', why: 'JavaScript дефисти минус деп түшүнөт. Ошондуктан borderRadius деп жазылат.' },
-      { c: `box.style.width = ${size}px;`, err: 'SyntaxError: Invalid or unexpected token', why: `${size}px тырмакчасыз жазылса, JavaScript түшүнбөйт. Тырмакча керек: '${size}px'.` },
-      { c: `box.style.background = ${col};`, err: `ReferenceError: ${col} is not defined`, why: `Тырмакча жок болгондуктан ${col} өзгөрмө деп ойлонулду. Түс текст катары жазылат.` },
-      { c: `box.style.width = '${size}';`, warn: 'Туурасы өзгөргөн жок...', why: 'Өлчөм бирдигин (px) жазуу керек. Бирдиги жок болсо браузер маанини четке кагат.' },
+      { c: `box.style.border-radius = '${rad}';`, err: 'SyntaxError: Invalid left-hand side in assignment', why: tx('JavaScript дефисти минус деп түшүнөт. Ошондуктан borderRadius деп жазылат.', 'JavaScript понимает дефис как минус. Поэтому пишут borderRadius.') },
+      { c: `box.style.width = ${size}px;`, err: 'SyntaxError: Invalid or unexpected token', why: tx(`${size}px тырмакчасыз жазылса, JavaScript түшүнбөйт. Тырмакча керек: '${size}px'.`, `Без кавычек ${size}px JavaScript не понимает. Нужны кавычки: '${size}px'.`) },
+      { c: `box.style.background = ${col};`, err: `ReferenceError: ${col} is not defined`, why: tx(`Тырмакча жок болгондуктан ${col} өзгөрмө деп ойлонулду. Түс текст катары жазылат.`, `Кавычек нет, поэтому ${col} приняли за переменную. Цвет пишут текстом.`) },
+      { c: `box.style.width = '${size}';`, warn: tx('Туурасы өзгөргөн жок...', 'Ширина не изменилась...'), why: tx('Өлчөм бирдигин (px) жазуу керек. Бирдиги жок болсо браузер маанини четке кагат.', 'Нужно писать единицу (px). Без единицы браузер отклоняет значение.') },
     ],
-    hint: 'Элементти тапкан сап биринчи турат. Калган төртөөнүн иретинин мааниси жок.', learned: ['style', 'borderRadius', "'px'"],
+    hint: tx('Элементти тапкан сап биринчи турат. Калган төртөөнүн иретинин мааниси жок.', 'Строка, которая находит элемент, стоит первой. Порядок остальных четырёх не важен.'), learned: ['style', 'borderRadius', "'px'"],
     *trace(S) {
       const b = () => S.q('#box');
       yield { l: 0, v: { box: E('div#box') } };
       yield { l: 1, fx: () => b().style.background = col };
       yield { l: 2, fx: () => b().style.borderRadius = rad };
       yield { l: 3, fx: () => b().style.width = size + 'px' };
-      yield { l: 4, fx: () => b().style.height = size + 'px', note: 'Ар бир сап бир касиетти өзгөрттү!' };
+      yield { l: 4, fx: () => b().style.height = size + 'px', note: tx('Ар бир сап бир касиетти өзгөрттү!', 'Каждая строка изменила одно свойство!') };
     },
   };
 },
 (r) => {
-  const label = r.pick(['Бас мени!', 'Лайк', 'Кошуу', '+ Упай']), st = r.pick([1, 2, 3, 4, 5, 10, 20]);
+  const label = r.pick(tx(['Бас мени!', 'Лайк', 'Кошуу', '+ Упай'], ['Нажми меня!', 'Лайк', 'Добавить', '+ Очко'])), st = r.pick([1, 2, 3, 4, 5, 10, 20]);
   return {
-    title: r.pick(['Баскычты бастыр', 'Эсептегич', 'Click окуясы']), goal: `Баскыч басылган сайын сан ${st}гө көбөйгөн эсептегич жаса.`,
-    concept: "Окуя (event) — колдонуучу бир нерсе кылган учур. <code>btn.addEventListener('click', () => { ... })</code> баскычка «басылганда ушул кодду аткар» деп үйрөтөт. Ичиндеги код дароо иштебейт, баскыч басылган сайын иштейт.",
+    title: r.pick([tx('Баскычты бастыр', 'Нажми кнопку'), tx('Эсептегич', 'Счётчик'), tx('Click окуясы', 'Событие click')]), goal: tx(`Баскыч басылган сайын сан ${st}гө көбөйгөн эсептегич жаса.`, `Сделай счётчик, который увеличивается на ${st} при каждом нажатии кнопки.`),
+    concept: tx("Окуя (event) — колдонуучу бир нерсе кылган учур. <code>btn.addEventListener('click', () => { ... })</code> баскычка «басылганда ушул кодду аткар» деп үйрөтөт. Ичиндеги код дароо иштебейт, баскыч басылган сайын иштейт.", "Событие (event) — момент, когда пользователь что-то сделал. <code>btn.addEventListener('click', () => { ... })</code> учит кнопку: «при нажатии выполни этот код». Код внутри работает не сразу, а при каждом нажатии."),
     html: `<button id="btn" class="demo">${label}</button>\n<p id="out">0</p>`,
     lines: [
-      { c: "const btn = document.querySelector('#btn');", info: 'Баскычты таап, btn кутучасына сактайт.', g: 1 },
-      { c: "const out = document.querySelector('#out');", info: 'Санды көрсөткөн элементти табат.', g: 1 },
-      { c: 'let count = 0;', info: 'Эсептегич 0дөн башталат. let, анткени кийин өзгөрөт.', g: 1 },
-      { c: "btn.addEventListener('click', () => {", info: 'Баскычка «басылганда ичиндегини аткар» дейт.' },
-      { c: `count = count + ${st};`, i: 1, info: `count ${st}гө көбөйөт.` },
-      { c: 'out.textContent = count;', i: 1, info: 'Жаңы санды экранга жазат.' },
-      { c: '});', info: 'Окуянын функциясын жабат.' },
+      { c: "const btn = document.querySelector('#btn');", info: tx('Баскычты таап, btn кутучасына сактайт.', 'Находит кнопку и сохраняет в коробку btn.'), g: 1 },
+      { c: "const out = document.querySelector('#out');", info: tx('Санды көрсөткөн элементти табат.', 'Находит элемент, который показывает число.'), g: 1 },
+      { c: 'let count = 0;', info: tx('Эсептегич 0дөн башталат. let, анткени кийин өзгөрөт.', 'Счётчик начинается с 0. let — потому что потом меняется.'), g: 1 },
+      { c: "btn.addEventListener('click', () => {", info: tx('Баскычка «басылганда ичиндегини аткар» дейт.', 'Говорит кнопке: «при нажатии выполни содержимое».') },
+      { c: `count = count + ${st};`, i: 1, info: tx(`count ${st}гө көбөйөт.`, `count увеличивается на ${st}.`) },
+      { c: 'out.textContent = count;', i: 1, info: tx('Жаңы санды экранга жазат.', 'Пишет новое число на экран.') },
+      { c: '});', info: tx('Окуянын функциясын жабат.', 'Закрывает функцию события.') },
     ],
     extra: [
-      { c: 'const count = 0;', err: 'TypeError: Assignment to constant variable.', why: 'const кутучаны өзгөртүүгө болбойт, ал эми count ар бир басылганда өзгөрөт. let керек.' },
-      { c: "btn.addEventListener('press', () => {", warn: 'Баскыч басылат, бирок эч нерсе болбойт...', why: "'press' деген окуя жок. Басуу окуясы 'click' деп аталат." },
-      { c: "out.textContent = 'count';", warn: 'Экранда «count» деген сөз чыгып калды...', why: "'count' тырмакчада, демек текст. Өзгөрмөнүн маанисин алыш үчүн тырмакчасыз жаз." },
-      { c: "btn.addEventListener('click') {", err: "SyntaxError: Unexpected token '{'", why: "addEventListener'ге окуянын аты гана эмес, функция да берилиши керек: () => {" },
+      { c: 'const count = 0;', err: 'TypeError: Assignment to constant variable.', why: tx('const кутучаны өзгөртүүгө болбойт, ал эми count ар бир басылганда өзгөрөт. let керек.', 'Коробку const менять нельзя, а count меняется при каждом нажатии. Нужен let.') },
+      { c: "btn.addEventListener('press', () => {", warn: tx('Баскыч басылат, бирок эч нерсе болбойт...', 'Кнопка нажимается, но ничего не происходит...'), why: tx("'press' деген окуя жок. Басуу окуясы 'click' деп аталат.", "События 'press' нет. Событие нажатия называется 'click'.") },
+      { c: "out.textContent = 'count';", warn: tx('Экранда «count» деген сөз чыгып калды...', 'На экране появилось слово «count»...'), why: tx("'count' тырмакчада, демек текст. Өзгөрмөнүн маанисин алыш үчүн тырмакчасыз жаз.", "'count' в кавычках — значит текст. Чтобы взять значение переменной, пиши без кавычек.") },
+      { c: "btn.addEventListener('click') {", err: "SyntaxError: Unexpected token '{'", why: tx("addEventListener'ге окуянын аты гана эмес, функция да берилиши керек: () => {", "В addEventListener нужно передать не только имя события, но и функцию: () => {") },
     ],
-    hint: 'Адегенде даярдык, анан окуя. Ичинде: адегенде эсепте, анан көрсөт.', learned: ['addEventListener', "'click'", '() => { }'],
-    after: 'Эми натыйжадагы баскычты бас! Кайсы саптар иштегенин редактордон кара.',
-    *trace() { yield { l: 0, v: { btn: E('button#btn') } }; yield { l: 1, v: { out: E('p#out') } }; yield { l: 2, v: { count: 0 } }; yield { l: 3, note: 'Баскыч угуп турат. Ичиндеги саптар баскыч басылганда гана иштейт!' }; yield { l: 6 }; },
+    hint: tx('Адегенде даярдык, анан окуя. Ичинде: адегенде эсепте, анан көрсөт.', 'Сначала подготовка, потом событие. Внутри: сначала посчитай, потом покажи.'), learned: ['addEventListener', "'click'", '() => { }'],
+    after: tx('Эми натыйжадагы баскычты бас! Кайсы саптар иштегенин редактордон кара.', 'Теперь нажми кнопку в результате! Смотри в редакторе, какие строки работают.'),
+    *trace() { yield { l: 0, v: { btn: E('button#btn') } }; yield { l: 1, v: { out: E('p#out') } }; yield { l: 2, v: { count: 0 } }; yield { l: 3, note: tx('Баскыч угуп турат. Ичиндеги саптар баскыч басылганда гана иштейт!', 'Кнопка слушает. Строки внутри работают только при нажатии!') }; yield { l: 6 }; },
     live(S, R) {
       let count = 0; const btn = S.q('#btn'), out = S.q('#out');
-      btn.addEventListener('click', () => { count += st; out.textContent = count; S.pop(out); sfx.tick(); R.flash([{ l: 3, note: 'click болду! Ичиндеги код иштеп жатат...' }, { l: 4, v: { count } }, { l: 5 }]); });
+      btn.addEventListener('click', () => { count += st; out.textContent = count; S.pop(out); sfx.tick(); R.flash([{ l: 3, note: tx('click болду! Ичиндеги код иштеп жатат...', 'Был click! Код внутри работает...') }, { l: 4, v: { count } }, { l: 5 }]); });
     },
   };
 },
 (r) => {
   const fn = r.pick(['grow', 'bigger', 'magic', 'change', 'paint']), sc = r.pick([1.3, 1.4, 1.5, 1.6]), [col, colK] = r.pick(COLORS);
   return {
-    title: r.pick(['Өзүңдүн функцияң', 'Функция түз', 'Сыйкырдуу функция']), goal: `Элементти ${sc} эсе чоңойтуп, ${colK} кылган ${fn} функциясын түзүп, аны чакыр.`,
-    concept: `Функция — атын коюп сактап койгон буйруктар тобу. <code>function ${fn}(el) { ... }</code> аны түзөт, бирок иштетпейт. <code>el</code> — параметр. <code>${fn}(box)</code> деп чакырганда гана иштейт, ошондо el = box болот.`,
+    title: r.pick([tx('Өзүңдүн функцияң', 'Твоя функция'), tx('Функция түз', 'Создай функцию'), tx('Сыйкырдуу функция', 'Волшебная функция')]), goal: tx(`Элементти ${sc} эсе чоңойтуп, ${colK} кылган ${fn} функциясын түзүп, аны чакыр.`, `Создай функцию ${fn}, которая увеличивает элемент в ${sc} раза и делает его ${colK}, и вызови её.`),
+    concept: tx(`Функция — атын коюп сактап койгон буйруктар тобу. <code>function ${fn}(el) { ... }</code> аны түзөт, бирок иштетпейт. <code>el</code> — параметр. <code>${fn}(box)</code> деп чакырганда гана иштейт, ошондо el = box болот.`, `Функция — группа команд, сохранённая под именем. <code>function ${fn}(el) { ... }</code> создаёт её, но не запускает. <code>el</code> — параметр. Она работает только при вызове <code>${fn}(box)</code>, тогда el = box.`),
     html: '<div id="box">\n  <div class="face"><i></i></div>\n</div>',
     lines: [
-      { c: "const box = document.querySelector('#box');", info: 'Чарчыны таап, box кутучасына сактайт.' },
-      { c: `function ${fn}(el) {`, info: `${fn} функциясын түзөт. el — ага бериле турган элемент. Азырынча эч нерсе иштебейт!` },
-      { c: `el.style.transform = 'scale(${sc})';`, i: 1, info: `Элементти ${sc} эсе чоңойтот.`, g: 1 },
-      { c: `el.style.background = '${col}';`, i: 1, info: `Элементти ${colK} кылат.`, g: 1 },
-      { c: '}', info: 'Функцияны жабат.' },
-      { c: `${fn}(box);`, info: "Функцияны чакырып, ага box'ту берет. Ичиндеги код ушул учурда иштейт." },
+      { c: "const box = document.querySelector('#box');", info: tx('Чарчыны таап, box кутучасына сактайт.', 'Находит квадрат и сохраняет в коробку box.') },
+      { c: `function ${fn}(el) {`, info: tx(`${fn} функциясын түзөт. el — ага бериле турган элемент. Азырынча эч нерсе иштебейт!`, `Создаёт функцию ${fn}. el — элемент, который ей передадут. Пока ничего не работает!`) },
+      { c: `el.style.transform = 'scale(${sc})';`, i: 1, info: tx(`Элементти ${sc} эсе чоңойтот.`, `Увеличивает элемент в ${sc} раза.`), g: 1 },
+      { c: `el.style.background = '${col}';`, i: 1, info: tx(`Элементти ${colK} кылат.`, `Делает элемент ${colK}.`), g: 1 },
+      { c: '}', info: tx('Функцияны жабат.', 'Закрывает функцию.') },
+      { c: `${fn}(box);`, info: tx("Функцияны чакырып, ага box'ту берет. Ичиндеги код ушул учурда иштейт.", "Вызывает функцию и передаёт ей box. Код внутри работает именно сейчас.") },
     ],
     extra: [
-      { c: `${fn};`, warn: 'Эч нерсе болгон жок...', why: `Кашаа жок болсо функция чакырылбайт. ${fn}(box) деп жазуу керек.` },
-      { c: `function ${fn}() {`, err: 'ReferenceError: el is not defined', why: 'Кашаада el жок. Анда функциянын ичинде el белгисиз болуп калат.' },
-      { c: `${fn}(#box);`, err: 'SyntaxError: Invalid or unexpected token', why: "#box — бул CSS тандагыч, JavaScript'те өзгөрмөнүн аты эмес. box деп жаз." },
-      { c: `Function ${fn}(el) {`, err: 'SyntaxError: Unexpected identifier', why: 'function кичине тамга менен жазылат.' },
+      { c: `${fn};`, warn: tx('Эч нерсе болгон жок...', 'Ничего не произошло...'), why: tx(`Кашаа жок болсо функция чакырылбайт. ${fn}(box) деп жазуу керек.`, `Без скобок функция не вызывается. Нужно писать ${fn}(box).`) },
+      { c: `function ${fn}() {`, err: 'ReferenceError: el is not defined', why: tx('Кашаада el жок. Анда функциянын ичинде el белгисиз болуп калат.', 'В скобках нет el. Тогда внутри функции el неизвестна.') },
+      { c: `${fn}(#box);`, err: 'SyntaxError: Invalid or unexpected token', why: tx("#box — бул CSS тандагыч, JavaScript'те өзгөрмөнүн аты эмес. box деп жаз.", "#box — это CSS-селектор, а не имя переменной в JavaScript. Пиши box.") },
+      { c: `Function ${fn}(el) {`, err: 'SyntaxError: Unexpected identifier', why: tx('function кичине тамга менен жазылат.', 'function пишется с маленькой буквы.') },
     ],
-    hint: 'Адегенде функция түзүлөт, анан чакырылат. Ичиндеги саптар оңго жылдырылган.', learned: ['function', 'параметр', 'чакыруу()'],
+    hint: tx('Адегенде функция түзүлөт, анан чакырылат. Ичиндеги саптар оңго жылдырылган.', 'Сначала функцию создают, потом вызывают. Строки внутри сдвинуты вправо.'), learned: ['function', tx('параметр', 'параметр'), tx('чакыруу()', 'вызов()')],
     *trace(S) {
       yield { l: 0, v: { box: E('div#box') } };
-      yield { l: 1, v: { [fn]: F(fn + '(el)') }, note: 'Функция эске сакталды, бирок азырынча иштеген жок!' };
-      yield { l: 4, note: 'Функциянын ичин өткөрүп жибердик.' };
-      yield { l: 5, note: `${fn}(box) чакырылды! Функциянын ичине секиребиз, el = box.`, v: { el: E('div#box') } };
+      yield { l: 1, v: { [fn]: F(fn + '(el)') }, note: tx('Функция эске сакталды, бирок азырынча иштеген жок!', 'Функция запомнена, но пока не работала!') };
+      yield { l: 4, note: tx('Функциянын ичин өткөрүп жибердик.', 'Тело функции пропустили.') };
+      yield { l: 5, note: tx(`${fn}(box) чакырылды! Функциянын ичине секиребиз, el = box.`, `${fn}(box) вызвана! Прыгаем внутрь функции, el = box.`), v: { el: E('div#box') } };
       yield { l: 2, fx: () => S.q('#box').style.transform = `scale(${sc})` };
       yield { l: 3, fx: () => S.q('#box').style.background = col };
-      yield { l: 4, note: 'Функция бүттү. Программа чакырган жерге кайтты.', v: { el: undefined } };
+      yield { l: 4, note: tx('Функция бүттү. Программа чакырган жерге кайтты.', 'Функция закончилась. Программа вернулась туда, где её вызвали.'), v: { el: undefined } };
     },
   };
 },
