@@ -14,4 +14,4 @@
 6. Орусчага толук которуу: окуу жолу → сабактар → машыгуу/практикум → оюндар → маалымдама.
 
 ## Кийинки кадам
-6-пункт: окуу жолу ✅, JS сабактары 74/74 ✅, HTML/CSS 32/32 ✅, кодго басканда Биттин түшүндүрмөсү (code.js, webcode.js → src/lib/codeRu.js) ✅, автотолуктоо (complete.js) ✅. Робот оюну (Robot.jsx, grid.js) ✅. CssGame, Puzzle, Practice, Drill экрандары ✅. Маалымдама 1391/1391 ✅ (src/data/refRu.js). Машыгуулар (JSD+bankJs, WDT+bankWeb) ✅ (src/data/ru/bank*.js; текшерүү: node scripts/check-drill-ru.mjs). Кийинки: gens.js PT (JS практикум), CGT (CSS оюну), learn.js (код тизүү).
+6-пункт: окуу жолу ✅, JS сабактары 74/74 ✅, HTML/CSS 32/32 ✅, кодго басканда Биттин түшүндүрмөсү (code.js, webcode.js → src/lib/codeRu.js) ✅, автотолуктоо (complete.js) ✅. Робот оюну (Robot.jsx, grid.js) ✅. CssGame, Puzzle, Practice, Drill экрандары ✅. Маалымдама 1391/1391 ✅ (src/data/refRu.js). Машыгуулар (JSD+bankJs, WDT+bankWeb) ✅ (src/data/ru/bank*.js; текшерүү: node scripts/check-drill-ru.mjs). JS практикум (PT, 111 функция-тапшырма) жана CSS оюну ✅ (текшерүү: node scripts/check-prac-ru.mjs). Кийинки: learn.js (код тизүү оюну).
