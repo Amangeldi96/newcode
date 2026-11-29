@@ -5,6 +5,7 @@ import { IHome, IGym, ILessons, IShield, IFlame, IGem, IStar, ICheck } from './c
 import { getTrack, setTrack, onTrack } from './lib/track.js';
 import SidePanel from './components/SidePanel.jsx';
 import Lessons from './screens/Lessons.jsx';
+const Reference = lazy(() => import('./screens/Reference.jsx'));
 import { sfx, confetti } from './lib/sound.js';
 import Home from './screens/Home.jsx';
 const Course = lazy(() => import('./screens/Course.jsx'));
@@ -23,10 +24,11 @@ import { useLang, setLang } from './lib/i18n.js';
 
 const parse = h => h.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
 export const go = path => { location.hash = '#/' + path; };
-const TITLES = { hub: 'nav_practice', lessons: 'nav_lessons', js: 't_js', web: 't_web', drill: 't_drill', prac: 't_prac', css: 't_css', puzzle: 't_puzzle', robot: 't_robot', rating: 't_rating', path: 't_path', me: 't_me', review: 't_review' };
+const TITLES = { ref: 't_ref', hub: 'nav_practice', lessons: 'nav_lessons', js: 't_js', web: 't_web', drill: 't_drill', prac: 't_prac', css: 't_css', puzzle: 't_puzzle', robot: 't_robot', rating: 't_rating', path: 't_path', me: 't_me', review: 't_review' };
 function parentOf(r) {
   if (!r.length) return null;
   if (r[0] === 'path') return r.length > 2 ? `path/${r[1]}` : '';
+  if (r[0] === 'ref') return 'lessons';
   if (['js', 'web'].includes(r[0])) return r.length > 1 ? r[0] : 'lessons';
   if (['prac', 'css', 'puzzle', 'robot', 'review'].includes(r[0])) return r.length > 1 ? r[0] : 'hub';
   if (r[0] === 'drill') return r.length > 2 ? `drill/${r[1]}` : 'hub';
@@ -36,7 +38,7 @@ function parentOf(r) {
 const TABS = [
   { id: 'learn', to: '', ic: IHome, k: 'nav_learn', match: r => !r.length || (r[0] === 'path' && r.length <= 2) },
   { id: 'hub', to: 'hub', ic: IGym, k: 'nav_practice', match: r => ['hub', 'drill', 'prac', 'css', 'puzzle', 'robot', 'review'].includes(r[0]) },
-  { id: 'lessons', to: 'lessons', ic: ILessons, k: 'nav_lessons', match: r => ['lessons', 'js', 'web'].includes(r[0]) },
+  { id: 'lessons', to: 'lessons', ic: ILessons, k: 'nav_lessons', match: r => ['lessons', 'js', 'web', 'ref'].includes(r[0]) },
   { id: 'rating', to: 'rating', ic: IShield, k: 'nav_rating', match: r => r[0] === 'rating' },
   { id: 'me', to: 'me', ic: null, k: 'nav_me', match: r => r[0] === 'me' },
 ];
@@ -44,7 +46,7 @@ function TrackMenu({ onClose }) {
   const p = useProgress(), [lang, t] = useLang(), cur = getTrack(p);
   return <div className="tmenu-back" onClick={onClose}><div className="tmenu" onClick={e => e.stopPropagation()}>
     <div className="tm-h">{t('myCourses')}</div>
-    {[['js', '⚡', 'JavaScript'], ['web', '🌐', 'HTML & CSS']].map(([k, ic, nm]) => <button key={k} className={'tm-it' + (cur === k ? ' on' : '')} onClick={() => { setTrack(k); onClose(); go(''); }}><span className="tm-ic">{ic}</span><b>{nm}</b>{cur === k && <ICheck size={20} fill="#22c993" />}</button>)}
+    {[['js', '⚡', 'JavaScript'], ['web', '🌐', 'HTML & CSS'], ['ref', '📖', t('t_ref')]].map(([k, ic, nm]) => <button key={k} className={'tm-it' + (cur === k ? ' on' : '')} onClick={() => { setTrack(k); onClose(); go(''); }}><span className="tm-ic">{ic}</span><b>{nm}</b>{cur === k && <ICheck size={20} fill="#22c993" />}</button>)}
     <div className="tm-h">{t('p_lang')}</div>
     {[['ky', '🇰🇬', 'Кыргызча'], ['ru', '🇷🇺', 'Русский']].map(([k, fl, nm]) => <button key={k} className={'tm-it' + (lang === k ? ' on' : '')} onClick={() => { setLang(k); p.setProfile({ lang: k }); onClose(); }}><span className="tm-ic">{fl}</span><b>{nm}</b>{lang === k && <ICheck size={20} fill="#22c993" />}</button>)}
   </div></div>;
@@ -55,7 +57,7 @@ export function StatBar() {
   const total = Object.values(p.stars).reduce((a, o) => a + sumStars(o), 0);
   return <>
     <div className="statbar">
-      <button className="sb-course" onClick={() => setMenu(true)} aria-label={t('myCourses')}><span>{tr === 'js' ? '⚡' : '🌐'}</span><small>{lang === 'ru' ? 'RU' : 'KG'}</small></button>
+      <button className="sb-course" onClick={() => setMenu(true)} aria-label={t('myCourses')}><span>{tr === 'js' ? '⚡' : tr === 'ref' ? '📖' : '🌐'}</span><small>{lang === 'ru' ? 'RU' : 'KG'}</small></button>
       <button className={'sb-stat' + (p.streak ? ' fire' : '')} onClick={() => go('me')} title={t('p_streak')}><IFlame on={p.streak > 0} size={26} /><b>{p.streak}</b></button>
       <button className="sb-stat gem" onClick={() => go('rating')} title="XP"><IGem size={24} /><b>{p.xp}</b></button>
       <button className="sb-stat star" onClick={() => go('hub')} title={t('allStars')}><IStar size={26} fill="#ffc93c" stroke="#f0a800" /><b>{total}</b></button>
@@ -84,6 +86,7 @@ function Shell() {
   else if (a === 'path') { screen = <Path route={route} />; wide = false; }
   else if (a === 'hub') screen = <Home />;
   else if (a === 'lessons') screen = <Lessons />;
+  else if (a === 'ref') screen = <Reference />;
   else if (a === 'js') screen = <Course lesson={n} />;
   else if (a === 'web') screen = <Web lesson={n} />;
   else if (a === 'drill') screen = <Drill kind={b === 'wd' ? 'wd' : 'jsd'} level={n} />;
@@ -101,7 +104,7 @@ function Shell() {
   return (
     <div className={'app v2' + (immersive ? ' immersive' : '') + (wide ? ' wide' : ' narrowc') + (game ? ' game' : '') + (menuOpen ? ' menu-open' : '')}>
       {game && <button className={'gamearrow' + (menuOpen ? ' up' : '')} onPointerDown={e => { e.preventDefault(); setMenuOpen(m => !m); }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setMenuOpen(m => !m); } }} aria-label={t('nav_learn')} aria-expanded={menuOpen}><svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}
-      {!immersive && <aside className="sidenav"><button className="brand" onClick={() => go('')}><BotFace mood="happy" size={40} /><b>Код Устаканасы</b></button><NavItems route={route} t={t} p={p} /></aside>}
+      {!immersive && <aside className="sidenav"><button className="brand" onClick={() => go('')}><BotFace mood="happy" size={40} /><b>КодЖол</b></button><NavItems route={route} t={t} p={p} /></aside>}
       <div className="maincol">
         {!immersive && <header className="topbar2" ref={hdr}><StatBar />{!isTabRoot && parent !== null && <div className="backrow"><button className="backbtn" onClick={() => go(parent)} aria-label={t('back')}>←</button><b>{crumb}</b></div>}</header>}
         <main className="screen" key={route.join('/')}>

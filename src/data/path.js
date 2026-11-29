@@ -2,9 +2,11 @@
    Every topic has an item generator (seeded, so tasks differ) plus pairs and quiz questions.
    Step types: demo (Bit does it and explains), fill, build (tokens), order (lines), mcq, match, write. */
 import { rng } from '../lib/rng.js';
+import REFLIST from './refList.js';
+import { refDesc } from './refKy.js';
 
 const P = (r, a) => r.pick(a);
-const TEXTS = ['Менин сайтым', 'Салам, дүйнө', 'Кыргызстан', 'Ысык-Көл', 'Код Устаканасы', 'Жаңылыктар', 'Менин хоббим', 'Ала-Тоо'];
+const TEXTS = ['Менин сайтым', 'Салам, дүйнө', 'Кыргызстан', 'Ысык-Көл', 'КодЖол', 'Жаңылыктар', 'Менин хоббим', 'Ала-Тоо'];
 const SENT = ['Мен Бишкекте жашайм.', 'Бүгүн аба ырайы жакшы.', 'Мен программалоону үйрөнүп жатам.', 'Ысык-Көл абдан кооз.', 'Китеп окуганды жакшы көрөм.', 'Эртең жекшемби.'];
 const FRUITS = ['алма', 'өрүк', 'шабдалы', 'жүзүм', 'алмурут', 'кулпунай', 'дарбыз'];
 const NAMES = ['Айбек', 'Айпери', 'Нурлан', 'Бермет', 'Тимур', 'Асел', 'Эрлан', 'Жылдыз'];
@@ -204,18 +206,80 @@ function stepMcq(topic, r, it) {
     const want = runJs(it.code).out.join('\n'), opts = new Set([want]);
     for (let k = 0; k < 30 && opts.size < 4; k++) { const o = runJs(mkItem(topic, r).code).out.join('\n'); if (o && o.length < 60) opts.add(o); }
     const nums = want.match(/-?\d+/); for (let d = 1; opts.size < 4 && nums && d < 6; d++) opts.add(want.replace(nums[0], String(+nums[0] + (r() < .5 ? d : -d))));
-    if (opts.size >= 3) return { t: 'mcq', kind: topic.kind, q: { ky: 'Бул код консолго эмне чыгарат?', ru: 'Что выведет этот код?' }, code: it.code, a: want, opts: shuffle(r, [...opts]), mono: true };
+    if (opts.size >= 3 && !(topic._q && topic._q.has(it.code))) { topic._q && topic._q.add(it.code); return { t: 'mcq', kind: topic.kind, q: { ky: 'Бул код консолго эмне чыгарат?', ru: 'Что выведет этот код?' }, code: it.code, a: want, opts: shuffle(r, [...opts]), mono: true }; }
   }
-  const z = r.pick(topic.quiz); return { t: 'mcq', kind: topic.kind, q: z.q, a: z.a, opts: shuffle(r, [z.a, ...z.o]), mono: /[<>{}();=.]/.test(z.a + z.o.join('')) };
+  const free = topic.quiz.filter(z => !(topic._q && topic._q.has(z.q))), z = r.pick(free.length ? free : topic.quiz); topic._q && topic._q.add(z.q); return { t: 'mcq', kind: topic.kind, q: z.q, a: z.a, opts: shuffle(r, [z.a, ...z.o]), mono: /[<>{}();=.]/.test(z.a + z.o.join('')) };
 }
 function stepMatch(topic, r) { const pr = shuffle(r, topic.pairs).slice(0, 4); return { t: 'match', kind: topic.kind, pairs: pr, left: shuffle(r, pr.map(p => p[0])), right: shuffle(r, pr.map(p => p[1])) }; }
 function stepWrite(topic, it) { return { t: 'write', kind: topic.kind, item: it }; }
 
 export function buildSession(topic, task, seed) {
-  const r = rng(seed * 7919 + task * 104729 + topic.id.length * 31 + topic.id.charCodeAt(2)), it = () => mkItem(topic, r);
+  if (topic.entries) return buildRefSession(topic, task, seed);
+  const r = rng(seed * 7919 + task * 104729 + topic.id.length * 31 + topic.id.charCodeAt(2)), used = new Set();
+  const it = () => { let x; for (let k = 0; k < 40; k++) { x = mkItem(topic, r); if (!used.has(x.code)) break; } used.add(x.code); return x; };
+  const qUsed = new Set(); topic._q = qUsed;
   const a = it(), b = it(), c = it(), d = it(), e = it();
   if (task === 0) return [stepDemo(topic, a), stepFill(topic, a, r), stepMatch(topic, r), stepDemo(topic, b), stepBuild(topic, b, r), stepMcq(topic, r, c)];
   if (task === 1) return [stepDemo(topic, a), stepBuild(topic, b, r), stepFill(topic, c, r), stepMcq(topic, r, d), stepWrite(topic, e)];
   if (task === 2) return [stepDemo(topic, a), stepWrite(topic, b), stepMcq(topic, r), stepWrite(topic, c)];
   return [stepMatch(topic, r), stepFill(topic, a, r), stepBuild(topic, b, r), stepMcq(topic, r, c), stepWrite(topic, d), stepMcq(topic, r)];
 }
+
+/* ------------------------------ full reference track (every name from the reference PDF) ------------------------------ */
+const SEC = {
+  html: { ky: 'HTML тегдер', ru: 'HTML теги', ic: '🏷️', c: '#ff6fb5', kind: 'html' }, cssp: { ky: 'CSS касиеттер', ru: 'CSS свойства', ic: '🎨', c: '#3db8ff', kind: 'css' },
+  csss: { ky: 'CSS селекторлор', ru: 'CSS селекторы', ic: '🎯', c: '#b98cff', kind: 'css' }, cssf: { ky: 'CSS функциялар', ru: 'CSS функции', ic: '🧮', c: '#22c993', kind: 'css' }, cssa: { ky: 'CSS @ эрежелер', ru: 'CSS @-правила', ic: '📐', c: '#ff9a3d', kind: 'css' },
+  jsk: { ky: 'JS ачкыч сөздөр', ru: 'JS ключевые слова', ic: '🔑', c: '#ffc93c', kind: 'js' }, jso: { ky: 'JS операторлор', ru: 'JS операторы', ic: '➕', c: '#ff5468', kind: 'js' }, jsg: { ky: 'JS глобалдык объекттер', ru: 'JS глобальные объекты', ic: '🌐', c: '#6c4dff', kind: 'js' },
+  jsm: { ky: 'JS методдор', ru: 'JS методы', ic: '🧰', c: '#1cb0f6', kind: 'js' }, api: { ky: 'Браузер API', ru: 'Браузерные API', ic: '🖥️', c: '#14a373', kind: 'js' },
+};
+const CATRU = { 'Документ': 'Документ', 'Структура': 'Структура', 'Блоктор': 'Блоки', 'Текст': 'Текст', 'Медиа': 'Медиа', 'Таблица': 'Таблица', 'Форма': 'Формы', 'Интерактивдүү': 'Интерактив', 'Скрипт': 'Скрипты', 'Өзгөртүү': 'Правки', 'Түс жана фон': 'Цвет и фон', 'Өлчөм жана аралык': 'Размеры и отступы', 'Чек жана эффект': 'Рамки и эффекты', 'Flex жана Grid': 'Flex и Grid', 'Жайгашуу': 'Позиционирование', 'Кыймыл': 'Анимация', 'Башка': 'Другое', 'Кошумча CSS касиети': 'Доп. свойства' };
+const ALL = REFLIST.map(([sec, name, cat]) => { const r = refDesc(sec, name); return { sec, name, cat, d: r.d, ex: r.ex }; });
+const BYSEC = {}; ALL.forEach(e => (BYSEC[e.sec] = BYSEC[e.sec] || []).push(e));
+function refGroups() {
+  const groups = [];
+  const add = (sec, label, list) => groups.push({ sec, label, list });
+  for (const sec of ['html', 'cssp']) { const cats = [...new Set(BYSEC[sec].map(e => e.cat))]; cats.forEach(c => add(sec, c, BYSEC[sec].filter(e => e.cat === c))); }
+  for (const sec of ['csss', 'cssf', 'cssa', 'jsk', 'jso', 'jsg']) add(sec, null, BYSEC[sec]);
+  const objs = {}; BYSEC.jsm.forEach(e => { const o = e.name.split('.')[0]; const k = /Array$|^DataView|^ArrayBuffer|^SharedArrayBuffer|^Atomics/.test(o) && o !== 'Array' ? 'Бинардык маалымат' : /Error$/.test(o) ? 'Error' : /^(Weak|Finalization|Proxy|Reflect|Function|Boolean|BigInt)/.test(o) ? 'Башка объекттер' : o; (objs[k] = objs[k] || []).push(e); });
+  Object.entries(objs).forEach(([k, list]) => add('jsm', k, list));
+  add('api', null, BYSEC.api);
+  return groups;
+}
+const REF_TOPICS = [], REF_UNITS = [];
+refGroups().forEach((g, gi) => {
+  const S = SEC[g.sec], ids = [];
+  const chunks = []; for (let i = 0; i < g.list.length; i += 6) chunks.push(g.list.slice(i, i + 6));
+  if (chunks.length > 1 && chunks[chunks.length - 1].length < 3) { const last = chunks.pop(); chunks[chunks.length - 1].push(...last); }
+  chunks.forEach((entries, ci) => {
+    const id = `r${gi}-${ci}`;
+    const nm = entries.slice(0, 3).map(e => e.name).join(', ') + (entries.length > 3 ? ' …' : '');
+    REF_TOPICS.push({ id, ic: S.ic, ky: nm, ru: nm, kind: 'ref', sec: g.sec, entries, item: () => ({ code: entries[0].ex, explain: entries[0].d }), pairs: entries.map(e => [e.name, e.d]), quiz: [] });
+    ids.push(id);
+  });
+  const lab = g.label ? ` · ${g.label}` : '', labRu = g.label ? ` · ${CATRU[g.label] || g.label}` : '';
+  REF_UNITS.push({ ky: S.ky + lab, ru: S.ru + labRu, c: S.c, ids });
+});
+TRACKS.ref = { ky: 'Толук маалымдама', ru: 'Полный справочник', topics: REF_TOPICS, units: REF_UNITS };
+export const REF_ALL = ALL, REF_SEC = SEC;
+
+const shortD = d => (d.length > 70 ? d.slice(0, 68) + '…' : d);
+const bare = n => n.toLowerCase().replace(/[<>]/g, '').replace(/\(\)$/, '').trim();
+function buildRefSession(topic, task, seed) {
+  const r = rng(seed * 7919 + task * 104729 + topic.id.length * 131), E = topic.entries, pool = BYSEC[topic.sec], kind = SEC[topic.sec].kind;
+  const used = new Set(), once = (k) => { if (used.has(k)) return false; used.add(k); return true; };
+  const others = (e, n, f) => shuffle(r, pool.filter(x => x !== e && f(x) !== f(e))).slice(0, n).map(f);
+  const card = e => e && ({ t: 'card', kind, e });
+  const mcqA = e => e && once('A' + e.name) && { t: 'mcq', kind, q: { ky: `«${e.name}» эмне кылат?`, ru: `Что делает «${e.name}»?` }, a: e.d, opts: shuffle(r, [e.d, ...others(e, 3, x => x.d)]), mono: false };
+  const mcqB = e => e && once('B' + e.name) && { t: 'mcq', kind, q: { ky: `Кайсынысы: ${e.d}`, ru: `Что из этого: ${e.d}` }, a: e.name, opts: shuffle(r, [e.name, ...others(e, 3, x => x.name)]), mono: true };
+  const match = list => { list = list.filter(Boolean); if (list.length < 3) return null; const pr = list.map(e => [e.name, shortD(e.d)]); return { t: 'match', kind, pairs: pr, left: shuffle(r, pr.map(p => p[0])), right: shuffle(r, pr.map(p => p[1])) }; };
+  const type = e => e && once('T' + e.name) && { t: 'type', kind, e, a: e.name };
+  const pick = (n, from = E) => shuffle(r, from.slice()).slice(0, Math.min(n, from.length));
+  const A = E.slice(0, 3), B = E.length > 3 ? E.slice(3) : E.slice(0, 3);
+  let st;
+  if (task === 0) st = [card(A[0]), card(A[1] || A[0]), A[2] && card(A[2]), mcqA(A[1] || A[0]), A.length >= 3 ? match(A) : null, mcqB(A[A.length - 1])];
+  else if (task === 1) st = [...B.map(card), mcqA(B[0]), B.length >= 3 ? match(B) : null, type(B[B.length - 1])];
+  else if (task === 2) { const p = pick(4); st = [mcqB(p[0]), type(p[1] || p[0]), match(pick(4)), mcqA(p[2] || p[0]), type(p[3] || p[1] || p[0])]; }
+  else { const p = pick(6); st = [match(pick(4)), mcqA(p[0]), type(p[1] || p[0]), mcqB(p[2] || p[0]), mcqA(p[3] || p[1]), type(p[4] || p[2] || p[0]), mcqB(p[5] || p[3] || p[1])]; }
+  return st.filter(Boolean);
+}
+export const checkType = (st, ans) => bare(ans || '') === bare(st.a);

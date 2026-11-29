@@ -7,7 +7,7 @@ import { startCloud, pushPublic, pushProgress, pullProgress } from '../lib/cloud
 import { tr, L, useLang } from '../lib/i18n.js';
 
 /* ---------- progress + gamification (saved in the browser, backed up to Firebase) ---------- */
-const KINDS = ['learn', 'grid', 'jsd', 'wd', 'prac', 'cssg', 'pj', 'pw'];
+const KINDS = ['learn', 'grid', 'jsd', 'wd', 'prac', 'cssg', 'pj', 'pw', 'pr'];
 const ProgressCtx = createContext(null);
 const G0 = { days: {}, freezes: 0, badges: {}, dailyDone: {}, review: [], reviewsDone: 0 };
 function loadAll() {

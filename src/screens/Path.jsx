@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { TRACKS, TASKS, TASK_NAMES, nodesOf, buildSession, runJs, checkWrite, norm } from '../data/path.js';
+import { TRACKS, TASKS, TASK_NAMES, nodesOf, buildSession, runJs, checkWrite, norm, checkType, REF_SEC } from '../data/path.js';
 import { useProgress, BotFace, Shadow } from '../components/ui.jsx';
 import CodeArea from '../components/CodeArea.jsx';
 import { useLang, L, tr } from '../lib/i18n.js';
@@ -11,11 +11,11 @@ import { sfx, confetti } from '../lib/sound.js';
 import { explainError } from '../lib/errors.js';
 import { go } from '../App.jsx';
 
-export const PKIND = { js: 'pj', web: 'pw' };
+export const PKIND = { js: 'pj', web: 'pw', ref: 'pr' };
 const PRAISE = { ky: ['Азамат!', 'Мыкты!', 'Туура!', 'Сонун!', 'Укмуш!', 'Так ошондой!'], ru: ['Отлично!', 'Молодец!', 'Верно!', 'Супер!', 'Великолепно!', 'Именно так!'] };
 const T = {
-  ky: { check: 'Текшер', cont: 'Улантуу', got: 'Түшүндүм →', correct: 'Туура жооп:', wrong: 'Туура эмес', fill: 'Бош жерди толтур', build: 'Кодду курап чык', order: 'Саптарды туура иретке тиз', match: 'Жуптарын тап', write: 'Өзүң жаз', demo: 'Бит көрсөтөт', result: 'Жыйынтык', console: 'Консоль', yourRes: 'Сенин жыйынтыгың', want: 'Керек', run: '▶ Иштет', skip: 'Өткөрүү', done: 'Тапшырма бүттү!', nodeDone: 'Тема бүттү! 🎉', nextOpen: 'Кийинки тема ачылды', acc: 'Тактык', time: 'Убакыт', combo: '{n} катары менен туура!', start: 'БАШТА', again: 'Кайталоо', task: 'Тапшырма', locked: 'Адегенде мурунку теманы бүтүр', practice: 'Машыгуу (жылдыз жок)', quit: 'Чыгасыңбы? Прогресс сакталбайт.', tapBelow: 'Төмөндөгү бөлүктөрдү басып тиз', unit: 'Бөлүм', of: 'дан', taskOf: '{a}/{b} тапшырма' },
-  ru: { check: 'Проверить', cont: 'Продолжить', got: 'Понятно →', correct: 'Правильный ответ:', wrong: 'Неверно', fill: 'Заполни пропуск', build: 'Собери код', order: 'Расставь строки по порядку', match: 'Найди пары', write: 'Напиши сам', demo: 'Бит показывает', result: 'Результат', console: 'Консоль', yourRes: 'Твой результат', want: 'Нужно', run: '▶ Запустить', skip: 'Пропустить', done: 'Задание выполнено!', nodeDone: 'Тема пройдена! 🎉', nextOpen: 'Открыта следующая тема', acc: 'Точность', time: 'Время', combo: '{n} подряд верно!', start: 'НАЧАТЬ', again: 'Повторить', task: 'Задание', locked: 'Сначала пройди предыдущую тему', practice: 'Тренировка (без звёзд)', quit: 'Выйти? Прогресс не сохранится.', tapBelow: 'Нажимай на кусочки ниже', unit: 'Раздел', of: 'из', taskOf: 'Задание {a}/{b}' },
+  ky: { card: 'Жаңы сөз', type: 'Атын жаз', typePh: 'Бул жерге жаз…', check: 'Текшер', cont: 'Улантуу', got: 'Түшүндүм →', correct: 'Туура жооп:', wrong: 'Туура эмес', fill: 'Бош жерди толтур', build: 'Кодду курап чык', order: 'Саптарды туура иретке тиз', match: 'Жуптарын тап', write: 'Өзүң жаз', demo: 'Бит көрсөтөт', result: 'Жыйынтык', console: 'Консоль', yourRes: 'Сенин жыйынтыгың', want: 'Керек', run: '▶ Иштет', skip: 'Өткөрүү', done: 'Тапшырма бүттү!', nodeDone: 'Тема бүттү! 🎉', nextOpen: 'Кийинки тема ачылды', acc: 'Тактык', time: 'Убакыт', combo: '{n} катары менен туура!', start: 'БАШТА', again: 'Кайталоо', task: 'Тапшырма', locked: 'Адегенде мурунку теманы бүтүр', practice: 'Машыгуу (жылдыз жок)', quit: 'Чыгасыңбы? Прогресс сакталбайт.', tapBelow: 'Төмөндөгү бөлүктөрдү басып тиз', unit: 'Бөлүм', of: 'дан', taskOf: '{a}/{b} тапшырма' },
+  ru: { card: 'Новое слово', type: 'Напиши название', typePh: 'Напиши здесь…', check: 'Проверить', cont: 'Продолжить', got: 'Понятно →', correct: 'Правильный ответ:', wrong: 'Неверно', fill: 'Заполни пропуск', build: 'Собери код', order: 'Расставь строки по порядку', match: 'Найди пары', write: 'Напиши сам', demo: 'Бит показывает', result: 'Результат', console: 'Консоль', yourRes: 'Твой результат', want: 'Нужно', run: '▶ Запустить', skip: 'Пропустить', done: 'Задание выполнено!', nodeDone: 'Тема пройдена! 🎉', nextOpen: 'Открыта следующая тема', acc: 'Точность', time: 'Время', combo: '{n} подряд верно!', start: 'НАЧАТЬ', again: 'Повторить', task: 'Задание', locked: 'Сначала пройди предыдущую тему', practice: 'Тренировка (без звёзд)', quit: 'Выйти? Прогресс не сохранится.', tapBelow: 'Нажимай на кусочки ниже', unit: 'Раздел', of: 'из', taskOf: 'Задание {a}/{b}' },
 };
 const tt = (lang, k, v) => { let s = (T[lang] || T.ky)[k] || k; if (v) for (const x in v) s = s.replace('{' + x + '}', v[x]); return s; };
 const Code = ({ src, kind }) => <pre className="code pcode" dangerouslySetInnerHTML={{ __html: (kind === 'html' ? hlHtml(src) : src.split('\n').map(hl).join('\n')) }} />;
@@ -88,6 +88,23 @@ function Write({ st, ans, setAns, locked, lang }) {
   </div>;
 }
 
+function Card({ st, lang }) {
+  const e = st.e, S = REF_SEC[e.sec];
+  return <div className="st-card">
+    <div className="rcard" style={{ '--rc': S.c }}><span className="rc-sec">{S.ic} {L(S, lang)}{e.cat && e.cat !== e.name ? ' · ' + e.cat : ''}</span><b className="rc-name">{e.name}</b><p>{e.d}</p></div>
+    <div className="lbl-sm">{tr('example')}</div>
+    <Code src={e.ex} kind={e.sec === 'html' ? 'html' : 'js'} />
+    {e.sec === 'html' && !/^<(html|head|title|base|link|meta|style|script|noscript|template|slot|body)/.test(e.ex) && <><div className="lbl-sm">{tt(lang, 'result')}</div><Shadow className="wpv pprev" html={e.ex} css="" /></>}
+    {(e.sec === 'jsm' || e.sec === 'jso' || e.sec === 'jsk' || e.sec === 'jsg') && (() => { const lines = e.ex.split('\n'); const last = lines[lines.length - 1]; const m = last.match(/^(.*?)\s*\/\/\s*(.+)$/); if (!m) return null; let out; try { const r = runJs(lines.slice(0, -1).join('\n') + '\nconsole.log(' + m[1].replace(/;$/, '') + ');'); out = r.err ? null : r.out.join(' '); } catch { out = null; } return out != null ? <><div className="lbl-sm">{tt(lang, 'console')}</div><div className="cons small"><div>{out}</div></div></> : null; })()}
+  </div>;
+}
+function TypeStep({ st, ans, setAns, locked, lang }) {
+  return <div className="st-type">
+    <div className="botsay"><BotFace mood="think" size={52} /><div className="bubble"><div className="who">БИТ</div><div className="say">{st.e.d}</div></div></div>
+    <input className="typein" autoFocus autoCapitalize="off" autoCorrect="off" spellCheck="false" value={ans || ''} readOnly={locked} placeholder={tt(lang, 'typePh')} onChange={e => setAns(e.target.value)} />
+    <small className="muted">{REF_SEC[st.e.sec].ic} {L(REF_SEC[st.e.sec], lang)} · {st.e.name.length} {lang === 'ru' ? 'символов' : 'белги'}</small>
+  </div>;
+}
 /* ---------------- session player ---------------- */
 function Session({ track, ni, task, unitReview }) {
   const p = useProgress(), [lang] = useLang(), nodes = nodesOf(track), node = nodes[ni], key = PKIND[track];
@@ -99,14 +116,15 @@ function Session({ track, ni, task, unitReview }) {
   const t0 = useRef(Date.now()), retried = useRef(new Set());
   const st = queue[k], total = queue.length;
   if (typeof window !== 'undefined') window.__pathStep = st;
-  const answerText = () => st.t === 'fill' ? st.before + st.a + st.after : st.t === 'build' ? st.a.join(' ') : st.t === 'order' ? st.a.join('\n') : st.t === 'mcq' ? st.a : st.t === 'write' ? st.item.code : '';
+  const answerText = () => st.t === 'fill' ? st.before + st.a + st.after : st.t === 'build' ? st.a.join(' ') : st.t === 'order' ? st.a.join('\n') : st.t === 'mcq' ? st.a : st.t === 'write' ? st.item.code : st.t === 'type' ? st.a : '';
   const check = () => {
-    if (st.t === 'demo') { next(); return; }
+    if (st.t === 'demo' || st.t === 'card') { next(); return; }
     let ok = false, extra = null;
     if (st.t === 'fill' || st.t === 'mcq') ok = ans === st.a;
     else if (st.t === 'build') ok = norm((ans || []).map(x => x.x).join('')) === norm(st.a.join(''));
     else if (st.t === 'order') ok = (ans || []).map(x => x.l).join('\n') === st.a.join('\n');
     else if (st.t === 'match') ok = ans === 'ok';
+    else if (st.t === 'type') ok = checkType(st, ans);
     else if (st.t === 'write') { const r = checkWrite(st.item, st.kind, ans || ''); ok = r.ok; if (!ok && st.kind === 'js') extra = `${tt(lang, 'yourRes')}: ${r.got}`; }
     setTries(x => x + 1);
     if (ok) { setRight(x => x + 1); const c = combo + 1; setCombo(c); if (c >= 3 && c % 3 === 0) { setComboShow(c); setTimeout(() => setComboShow(0), 1600); } sfx.coin(); setFb({ ok: true, msg: PRAISE[lang][Math.floor(Math.random() * 6)], why: st.item?.explain && st.t !== 'write' ? null : null }); }
@@ -127,7 +145,7 @@ function Session({ track, ni, task, unitReview }) {
     setEnd({ acc, secs, nodeDone, xp: (counts ? 10 : 0) + (acc === 100 && counts ? 5 : 0) + (!counts && unitReview == null ? 5 : 0) + ub });
   };
   if (end) return <EndScreen end={end} node={node} track={track} ni={ni} task={task} counts={counts} lang={lang} nodes={nodes} />;
-  const canCheck = st.t === 'demo' || (st.t === 'match' ? ans === 'ok' : st.t === 'build' || st.t === 'order' ? ans && ans.length > 0 : !!(ans && String(ans).trim()));
+  const canCheck = st.t === 'demo' || st.t === 'card' || (st.t === 'match' ? ans === 'ok' : st.t === 'build' || st.t === 'order' ? ans && ans.length > 0 : !!(ans && String(ans).trim()));
   const title = st.t === 'mcq' ? L(st.q, lang) : tt(lang, st.t);
   return (
     <div className="sess">
@@ -145,13 +163,15 @@ function Session({ track, ni, task, unitReview }) {
         {st.t === 'mcq' && <Mcq st={st} ans={ans} setAns={setAns} locked={!!fb} lang={lang} />}
         {st.t === 'match' && <Match st={st} setAns={setAns} onAllMatched={() => {}} />}
         {st.t === 'write' && <Write st={st} ans={ans} setAns={setAns} locked={!!fb} lang={lang} />}
+        {st.t === 'card' && <Card st={st} lang={lang} />}
+        {st.t === 'type' && <TypeStep st={st} ans={ans} setAns={setAns} locked={!!fb} lang={lang} />}
       </div>
       <div className={'sess-foot' + (fb ? (fb.ok ? ' good' : ' bad') : '')}>
         <div className="foot-in">
           {fb && <div className="fbtext"><b>{fb.ok ? '✔ ' : '✖ '}{fb.msg}</b>{!fb.ok && fb.ans && <><small>{tt(lang, 'correct')}</small><pre className="fbans">{fb.ans}</pre></>}{fb.extra && <small>{fb.extra}</small>}{!fb.ok && fb.why && <small className="why">💡 {fb.why}</small>}</div>}
           {!fb && st.t === 'write' && <button className="btn" onClick={() => { setFb({ ok: false, msg: tt(lang, 'skip'), ans: answerText(), why: st.item.explain }); setCombo(0); setTries(x => x + 1); if (!retried.current.has(k)) { retried.current.add(k); setQueue(q => [...q, { ...st }]); } }}>{tt(lang, 'skip')}</button>}
           {fb ? <button className={'btn big ' + (fb.ok ? 'mint' : 'coral')} onClick={next} autoFocus>{tt(lang, 'cont')}</button>
-            : <button className={'btn big ' + (canCheck ? 'mint' : 'off')} disabled={!canCheck} onClick={check}>{st.t === 'demo' ? tt(lang, 'got') : tt(lang, 'check')}</button>}
+            : <button className={'btn big ' + (canCheck ? 'mint' : 'off')} disabled={!canCheck} onClick={check}>{st.t === 'demo' || st.t === 'card' ? tt(lang, 'got') : tt(lang, 'check')}</button>}
         </div>
       </div>
     </div>
@@ -182,7 +202,7 @@ function Ring({ p, c }) { const R = 46, L = 2 * Math.PI * R; return <svg classNa
 function Guidebook({ unit, topics, onClose, lang }) {
   return <div className="gb-back" onClick={onClose}><div className="gb" onClick={e => e.stopPropagation()} style={{ '--uc': unit.c }}>
     <div className="gb-h"><div><small>{tr('guidebook')}</small><h2>{L(unit, lang)}</h2></div><button className="xbtn" onClick={onClose} aria-label="close">✕</button></div>
-    {topics.map(tp => { const it = tp.item(rng(7)); return <section key={tp.id} className="gb-sec"><h3>{tp.ic} {L(tp, lang)}</h3><p>{it.explain}</p><div className="lbl-sm">{tr('example')}</div>{tp.kind === 'css' && <Code src={it.html} kind="html" />}<Code src={it.code} kind={tp.kind === 'html' ? 'html' : 'js'} /><div className="lbl-sm">{tr('keyIdeas')}</div><div className="gb-pairs">{tp.pairs.map(([a, b]) => <div key={a}><code>{a}</code><span>{b}</span></div>)}</div></section>; })}
+    {topics.map(tp => { if (tp.entries) return <section key={tp.id} className="gb-sec">{tp.entries.map(e => <div key={e.name} className="gb-ref"><code>{e.name}</code><p>{e.d}</p><Code src={e.ex} kind={e.sec === 'html' ? 'html' : 'js'} /></div>)}</section>; const it = tp.item(rng(7)); return <section key={tp.id} className="gb-sec"><h3>{tp.ic} {L(tp, lang)}</h3><p>{it.explain}</p><div className="lbl-sm">{tr('example')}</div>{tp.kind === 'css' && <Code src={it.html} kind="html" />}<Code src={it.code} kind={tp.kind === 'html' ? 'html' : 'js'} /><div className="lbl-sm">{tr('keyIdeas')}</div><div className="gb-pairs">{tp.pairs.map(([a, b]) => <div key={a}><code>{a}</code><span>{b}</span></div>)}</div></section>; })}
   </div></div>;
 }
 function PathMap({ track, focus }) {

@@ -1010,3 +1010,27 @@ button:focus:not(:focus-visible) { outline: none; }
   .app.v2.game .gamearrow { top: 12px; width: 64px; height: 34px; border: 2px solid var(--line); border-radius: 18px; touch-action: manipulation; box-shadow: 0 3px 0 var(--line), 0 4px 12px rgba(0,0,0,.08); }
   .app.v2.game.menu-open .gamearrow { top: calc(var(--tbh, 58px) + 8px); }
 }
+/* stronger: no selection anywhere except text fields (iOS needs it on every element) */
+*:not(input):not(textarea):not(.codearea):not(.sbx):not([contenteditable]) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .app.v2.game .gamearrow { top: max(40px, calc(env(safe-area-inset-top) + 28px)); }
+}
+/* reference cards / type step / reference page */
+.rcard { border-radius: 18px; padding: 18px; background: color-mix(in srgb, var(--rc) 12%, white); border: 2px solid color-mix(in srgb, var(--rc) 45%, white); display: flex; flex-direction: column; gap: 6px; }
+.rc-sec { font: 900 12px var(--font-body); color: var(--rc); text-transform: uppercase; letter-spacing: .03em; }
+.rc-name { font: 800 clamp(26px, 6vw, 34px) var(--font-code); color: var(--ink); word-break: break-all; }
+.rcard p { margin: 0; font-size: 16px; line-height: 1.5; }
+.st-card { display: flex; flex-direction: column; gap: 10px; }
+.st-type { display: flex; flex-direction: column; gap: 12px; }
+.typein { width: 100%; font: 700 22px var(--font-code); padding: 14px 16px; border: 2px solid var(--line); border-radius: 14px; background: #f7f7f7; color: var(--ink); outline: none; }
+.typein:focus { border-color: #84d8ff; background: #fff; }
+.gb-ref { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-bottom: 1px dashed var(--line); } .gb-ref p { margin: 0; }
+.refpage { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.refsearch { font-size: 17px !important; }
+.refchips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.refchips button { flex: none; border: 2px solid var(--line); border-radius: 99px; background: #fff; padding: 7px 12px; font: 900 13px var(--font-body); color: var(--ink); cursor: pointer; white-space: nowrap; }
+.refchips button[aria-pressed="true"] { background: #e1f6ff; border-color: #84d8ff; color: #1899d6; }
+.reflist { display: flex; flex-direction: column; gap: 10px; }
+.refrow { border: 2px solid var(--line); border-left: 6px solid var(--rc); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.rr-h { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; } .rr-h code { font-size: 16px; font-weight: 800; } .rr-h small { color: var(--muted); font-weight: 800; }
+.refrow p { margin: 0; } .refrow pre { margin: 0; font-size: 13px; white-space: pre-wrap; }
