@@ -1,6 +1,8 @@
 import { useProgress, sumStars, firstOpen } from '../components/ui.jsx';
 import { useLang, L } from '../lib/i18n.js';
 import { makePlan, dailyTask, dayKey } from '../lib/game.js';
+import { nodesOf, TASKS } from '../data/path.js';
+import { BotFace } from '../components/ui.jsx';
 import { hl } from '../lib/code.js';
 import { go } from '../App.jsx';
 import COURSE from '../data/course.json';
@@ -26,6 +28,13 @@ export default function Home() {
   const doneJs = Object.keys(p.done.js).length, doneWeb = Object.keys(p.done.web).length;
   const plan = makePlan(p, p.profile, firstOpen, COURSE.length, WEB.length);
   const daily = dailyTask(), dailyDone = !!p.g.dailyDone[dayKey()], due = p.g.review.filter(r => r.due <= dayKey()).length;
+  const ptrack = p.profile?.why === 'site' ? 'web' : 'js', pnodes = nodesOf(ptrack), pk = ptrack === 'js' ? 'pj' : 'pw';
+  let pcur = pnodes.findIndex((_, i) => (p.stars[pk][i] || 0) < TASKS); if (pcur < 0) pcur = pnodes.length - 1;
+  const pnode = pnodes[pcur], ptask = Math.min(TASKS - 1, p.stars[pk][pcur] || 0);
+  const hr = new Date().getHours(), nm = p.profile?.name || '';
+  const botMsg = lang === 'ru'
+    ? (p.today >= p.goalXp ? `Цель на сегодня выполнена, ${nm}! Ты молодец 🔥` : p.streak > 0 && p.today === 0 ? `Не прерывай серию в ${p.streak} дн.! Сегодня хватит одного задания.` : due > 0 ? `${due} вопр. ждут повторения — так знания закрепятся.` : hr < 12 ? 'Доброе утро! Утром мозг учится лучше всего ☀️' : hr >= 20 ? 'Вечернее задание — и цель дня выполнена 🌙' : `Осталось ${Math.max(0, p.goalXp - p.today)} XP до цели дня. Вперёд!`)
+    : (p.today >= p.goalXp ? `Бүгүнкү максат аткарылды, ${nm}! Азаматсың 🔥` : p.streak > 0 && p.today === 0 ? `${p.streak} күндүк сериянды үзбө! Бүгүн бир эле тапшырма жетиштүү.` : due > 0 ? `${due} суроо кайталоону күтүп турат — ошондо билимиң бекемделет.` : hr < 12 ? 'Кутман таң! Эртең менен мээ эң жакшы үйрөнөт ☀️' : hr >= 20 ? 'Кечки бир тапшырма — жана бүгүнкү максат аткарылат 🌙' : `Бүгүнкү максатка ${Math.max(0, p.goalXp - p.today)} XP калды. Алга!`);
   const goalPct = Math.min(100, p.today / p.goalXp * 100), r = p.rank, rankPct = r.next ? (p.xp - r.xp) / (r.next.xp - r.xp) * 100 : 100;
   const cards = [
     { id: 'js', to: 'js', c: '#ffc93c', tag: t('lessonsN', { n: COURSE.length }), t: t('t_js'), d: t('tile_js'), v: doneJs, max: COURSE.length, unit: '' },
@@ -50,8 +59,10 @@ export default function Home() {
         </div>
         <div className="dash-row">
           <div className="goalbox"><div className="ring" style={{ '--p': goalPct }}><span>{Math.round(goalPct)}%</span></div><div><b>{t('todayGoal')}</b><small>{p.today} / {p.goalXp} XP</small><small className="muted">{p.streak ? t('streak', { n: p.streak }) : t('streak0')}</small></div></div>
-          {plan[0] && <button className="btn mint big cont" onClick={() => go(plan[0].to)}>▶ {t('continue')}<small>{t(PLAN_T[plan[0].kind])} · {planLabel(plan[0])}</small></button>}
+          <button className="btn mint big cont" onClick={() => go(`path/${ptrack}/${pcur}/${ptask}`)}>▶ {t('continue')}<small>{pnode.ic} {L(pnode, lang)} · {ptask + 1}/{TASKS}</small></button>
         </div>
+        <div className="botline"><BotFace mood={p.today >= p.goalXp ? 'happy' : 'idle'} size={44} /><div className="bubble"><div className="say">{botMsg}</div></div></div>
+        <button className="pathcard" onClick={() => go(`path/${ptrack}`)}><span className="pc-ic">🗺️</span><span><b>{t('t_path')}</b><small>{t('tile_path')}</small></span><span className="pc-nodes">{pnodes.slice(Math.max(0, pcur - 2), Math.max(0, pcur - 2) + 5).map((n, j) => { const i = Math.max(0, pcur - 2) + j, s = p.stars[pk][i] || 0; return <i key={n.id} className={s >= TASKS ? 'done' : i === pcur ? 'cur' : i > pcur ? 'lock' : ''}>{i > pcur ? '🔒' : n.ic}</i>; })}</span></button>
         <div className="lbl-sm">{t('planToday')}</div>
         <div className="plan">{plan.map((it, i) => <button key={i} className="planit" onClick={() => go(it.to)}><span className="pi">{PLAN_IC[it.kind]}</span><span><small>{[t('planLesson'), t('planPractice'), t('planGame')][p.profile?.level === 'good' ? [1, 0, 2][i] : i]}</small><b>{t(PLAN_T[it.kind])}</b><em>{planLabel(it)}</em></span></button>)}</div>
         <div className="dash-cards">

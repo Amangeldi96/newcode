@@ -7,7 +7,7 @@ import { startCloud, pushPublic, pushProgress, pullProgress } from '../lib/cloud
 import { tr, L, useLang } from '../lib/i18n.js';
 
 /* ---------- progress + gamification (saved in the browser, backed up to Firebase) ---------- */
-const KINDS = ['learn', 'grid', 'jsd', 'wd', 'prac', 'cssg'];
+const KINDS = ['learn', 'grid', 'jsd', 'wd', 'prac', 'cssg', 'pj', 'pw'];
 const ProgressCtx = createContext(null);
 const G0 = { days: {}, freezes: 0, badges: {}, dailyDone: {}, review: [], reviewsDone: 0 };
 function loadAll() {
@@ -25,7 +25,7 @@ function mergeAll(a, b) {
 const addDayXp = (g, n) => { if (n <= 0) return g; const k = dayKey(), cur = g.days[k] === 'f' ? 0 : g.days[k] || 0, days = { ...g.days, [k]: cur + n }; let freezes = g.freezes; if (!cur) { const st = streakOf(days); if (st > 0 && st % 7 === 0) freezes = Math.min(2, freezes + 1); } return { ...g, days, freezes }; };
 export function ProgressProvider({ children }) {
   const [p, setP] = useState(() => { const s = loadAll(); return { ...s, g: applyFreeze(s.g) }; });
-  const [toasts, setToasts] = useState([]);
+  const [toasts, setToasts] = useState([]), [celeb, setCeleb] = useState(null);
   const toast = useCallback(t => { const id = Math.random(); setToasts(x => [...x, { ...t, id }]); setTimeout(() => setToasts(x => x.filter(y => y.id !== id)), 4200); }, []);
   const give = useCallback((kind, i, n) => setP(o => { const cur = o.stars[kind][i] || 0; if (n <= cur) return o; return { ...o, stars: { ...o.stars, [kind]: { ...o.stars[kind], [i]: n } }, g: addDayXp(o.g, (n - cur) * XP_STAR) }; }), []);
   const markDone = useCallback((c, i) => setP(o => { if (o.done[c][i]) return o; return { ...o, done: { ...o.done, [c]: { ...o.done[c], [i]: 1 } }, g: addDayXp(o.g, XP_LESSON) }; }), []);
@@ -49,7 +49,8 @@ export function ProgressProvider({ children }) {
     const st = badgeState(p, p.g, xp, goalXp), earned = BADGES.filter(b => !p.g.badges[b.id] && b.t(st));
     if (earned.length) { setP(o => ({ ...o, g: { ...o.g, badges: { ...o.g.badges, ...Object.fromEntries(earned.map(b => [b.id, dayKey()])) } } })); if (prev.current) earned.forEach(b => toast({ ic: b.ic, title: tr('newBadge'), text: L(b) })); }
     if (prev.current) {
-      if (rank.i > prev.current.rank) toast({ ic: rank.ic, title: tr('newRank'), text: L(rank) });
+      if (rank.i > prev.current.rank) setCeleb({ ic: rank.ic, title: tr('newRank'), text: L(rank), sub: `${xp} XP` });
+      if (prev.current.today === 0 && today > 0 && [3, 7, 14, 30, 50, 100].includes(streak)) setCeleb({ ic: '🔥', title: tr('streak', { n: streak }), text: tr('streakCeleb'), sub: '' });
       if (prev.current.today < goalXp && today >= goalXp) toast({ ic: '🔥', title: tr('goalDone'), text: `${today} / ${goalXp} XP` });
       if (xp > prev.current.xp) toast({ ic: '✨', title: tr('xpGot', { n: xp - prev.current.xp }), text: '', small: true });
     }
@@ -62,7 +63,7 @@ export function ProgressProvider({ children }) {
   // restore from the cloud on start (merge: nothing is ever lost)
   const pullAndMerge = useCallback(async () => { const r = await pullProgress(); if (r) setP(o => mergeAll(o, r)); }, []);
   useEffect(() => { startCloud().then(uid => uid && pullAndMerge()); }, [pullAndMerge]);
-  const value = { ...p, give, markDone, addBonus, setProfile, addReview, reviewed, claimDaily, reset, pullAndMerge, xp, rank, streak, today, goalXp, toasts };
+  const value = { ...p, give, markDone, addBonus, setProfile, addReview, reviewed, claimDaily, reset, pullAndMerge, xp, rank, streak, today, goalXp, toasts, celeb, closeCeleb: () => setCeleb(null) };
   return <ProgressCtx.Provider value={value}>{children}</ProgressCtx.Provider>;
 }
 export const useProgress = () => useContext(ProgressCtx);
