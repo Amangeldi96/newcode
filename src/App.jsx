@@ -45,9 +45,9 @@ const TABS = [
   { id: 'rating', to: 'rating', ic: IShield, k: 'nav_rating', match: r => r[0] === 'rating' },
   { id: 'me', to: 'me', ic: null, k: 'nav_me', match: r => r[0] === 'me' },
 ];
-function TrackMenu({ onClose }) {
+function TrackMenu({ onClose, closing }) {
   const p = useProgress(), [lang, t] = useLang(), cur = getTrack(p);
-  return <div className="tmenu-back" onClick={onClose}><div className="tmenu" onClick={e => e.stopPropagation()}>
+  return <div className={'tmenu-back' + (closing ? ' closing' : '')} onClick={onClose}><div className="tmenu" onClick={e => e.stopPropagation()}>
     <div className="tm-h">{t('myCourses')}</div>
     {[['js', '⚡', 'JavaScript'], ['web', '🌐', 'HTML & CSS'], ['ref', '📖', t('t_ref')]].map(([k, ic, nm]) => <button key={k} className={'tm-it' + (cur === k ? ' on' : '')} onClick={() => { setTrack(k); onClose(); go(''); }}><span className="tm-ic">{ic}</span><b>{nm}</b>{cur === k && <ICheck size={20} fill="#22c993" />}</button>)}
     <div className="tm-h">{t('p_lang')}</div>
@@ -55,17 +55,20 @@ function TrackMenu({ onClose }) {
   </div></div>;
 }
 export function StatBar() {
-  const p = useProgress(), [lang, t] = useLang(), [menu, setMenu] = useState(false), tr = getTrack(p);
-  useEffect(() => { const f = () => setMenu(false); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  const p = useProgress(), [lang, t] = useLang(), [menu, setMenu] = useState(0), tr = getTrack(p); // 0 closed, 1 open, 2 closing
+  const close = () => setMenu(m => (m === 1 ? 2 : m));
+  useEffect(() => { if (menu !== 2) return; const id = setTimeout(() => setMenu(0), 180); return () => clearTimeout(id); }, [menu]);
+  useEffect(() => { document.documentElement.classList.toggle('tm-open', menu === 1); }, [menu]);
+  useEffect(() => { const f = () => setMenu(0); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   const total = Object.values(p.stars).reduce((a, o) => a + sumStars(o), 0);
   return <>
     <div className="statbar">
-      <button className={'sb-menu' + (menu ? ' open' : '')} onClick={() => setMenu(true)} aria-label={t('myCourses')} aria-expanded={menu}><span className="hb"><i /><i /><i /></span></button>
+      <button className={'sb-menu' + (menu === 1 ? ' open' : '')} onClick={() => (menu === 1 ? close() : setMenu(1))} aria-label={t('myCourses')} aria-expanded={menu === 1}><span className="hb"><i /><i /><i /></span></button>
       <button className={'sb-stat' + (p.streak ? ' fire' : '')} onClick={() => go('me')} title={t('p_streak')}><IFlame on={p.streak > 0} size={26} /><b>{p.streak}</b></button>
       <button className="sb-stat gem" onClick={() => go('rating')} title="XP"><IGem size={24} /><b>{p.xp}</b></button>
       <button className="sb-stat star" onClick={() => go('hub')} title={t('allStars')}><IStar size={26} fill="#ffc93c" stroke="#f0a800" /><b>{total}</b></button>
     </div>
-    {menu && createPortal(<div className="v2"><TrackMenu onClose={() => setMenu(false)} /></div>, document.body)}
+    {menu > 0 && createPortal(<div className="v2"><TrackMenu closing={menu === 2} onClose={close} /></div>, document.body)}
   </>;
 }
 function NavItems({ route, t, p }) {

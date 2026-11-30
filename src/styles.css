@@ -1173,10 +1173,22 @@ pre .tg { color: #ff8fb8; } pre .at { color: var(--t-num); } pre .av { color: va
 .sb-menu { width: 48px; height: 44px; display: grid; place-items: center; border: 2px solid var(--line); border-radius: 14px; background: #fff; cursor: pointer; box-shadow: 0 3px 0 var(--line); transition: transform .12s, box-shadow .12s, background .15s; }
 .sb-menu:active { transform: translateY(3px); box-shadow: 0 0 0 var(--line); }
 .sb-menu:hover { background: #f7f7f7; }
-.sb-menu .hb { width: 22px; height: 16px; position: relative; display: block; }
-.sb-menu .hb i { position: absolute; left: 0; right: 0; height: 3px; border-radius: 3px; background: var(--ink); transition: transform .25s cubic-bezier(.3, 1.4, .5, 1), opacity .2s, top .25s; }
-.sb-menu .hb i:nth-child(1) { top: 0; } .sb-menu .hb i:nth-child(2) { top: 6.5px; } .sb-menu .hb i:nth-child(3) { top: 13px; }
-.sb-menu.open .hb i:nth-child(1) { top: 6.5px; transform: rotate(45deg); } .sb-menu.open .hb i:nth-child(2) { opacity: 0; } .sb-menu.open .hb i:nth-child(3) { top: 6.5px; transform: rotate(-45deg); }
+.sb-menu .hb { width: 22px; height: 18px; position: relative; display: block; }
+/* only transform/opacity are animated (GPU), so the ☰ → ✕ morph stays smooth */
+.sb-menu .hb i { position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 3px; background: var(--ink); transform-origin: 50% 50%; will-change: transform; transition: transform .34s cubic-bezier(.65, 0, .35, 1), opacity .2s ease; }
+.sb-menu .hb i:nth-child(1) { transform: translateY(-7px); } .sb-menu .hb i:nth-child(3) { transform: translateY(7px); }
+.sb-menu.open .hb i:nth-child(1) { transform: translateY(0) rotate(45deg); } .sb-menu.open .hb i:nth-child(2) { opacity: 0; transform: scaleX(.2); } .sb-menu.open .hb i:nth-child(3) { transform: translateY(0) rotate(-45deg); }
+.sb-menu.open { background: #f1f1f1; }
+/* menu: fades and slides in/out; the top bar stays above the dim layer so the ✕ is visible */
+html.tm-open .v2 .topbar2 { z-index: 95; }
+.tmenu-back { animation: tmFade .2s ease both; }
+.tmenu { animation: tmIn .24s cubic-bezier(.2, .9, .3, 1) both; }
+.tmenu-back.closing { animation: tmFade .18s ease reverse both; }
+.tmenu-back.closing .tmenu { animation: tmOut .18s ease both; }
+@keyframes tmFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tmIn { from { opacity: 0; transform: translate(-50%, -10px) scale(.97); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+@keyframes tmOut { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -8px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .sb-menu .hb i, .tmenu, .tmenu-back { transition: none; animation: none; } }
 @media (min-width: 1024px) { .sb-menu { width: 52px; height: 48px; } }
 /* progress ring exactly around the 3D node (face + its bottom shadow) */
 .pnode { --sh: 8px; margin-top: 0; }
